@@ -44,14 +44,14 @@ public class AboutDates {
     public void usingDateTimeFormatterToFormatDateShort() {
         // Careful, formatted dates may contain non-breaking spaces!
         String formattedDate = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).format(date);
-        assertEquals(formattedDate, formattedDate);
+        assertEquals(formattedDate, "3/3/74, 6:33\u202FAM");
     }
 
     @Koan
     public void usingDateTimeFormatterToFormatDateFull() {
         String formattedDate = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).format(date);
         // There is also FormatStyle.LONG and FormatStyle.FULL... you get the idea ;-)
-        assertEquals(formattedDate, formattedDate);
+        assertEquals(formattedDate, "Mar 3, 1974, 6:33:21\u202FAM");
     }
 
     @Koan
