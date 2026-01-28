@@ -1,16 +1,19 @@
 package edu.pdx.cs.joy.tuanvu;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 
+import static edu.pdx.cs.joy.tuanvu.Project1.*;
 import static org.hamcrest.CoreMatchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 /**
  * A unit test for code in the <code>Project1</code> class.  This is different
@@ -18,11 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * written to {@link System#out} and the like.
  */
 class Project1Test {
-
-  public boolean isValidNumberFormat(String number)
-  {
-    return number.matches("\\d{3}-\\d{3}-\\d{4}");
-  }
 
   @Test
   void readmeCanBeReadAsResource() throws IOException {
@@ -42,5 +40,28 @@ class Project1Test {
     assertTrue(isValidNumberFormat("000-000-0000"));
     assertFalse(isValidNumberFormat("000-000-00-00"));
     assertFalse(isValidNumberFormat("000"));
+  }
+
+  @Test
+  void testDateTimeValidation()
+  {
+    assertTrue(isValidDateAndTime("7/15/2026 10:39"));
+    assertTrue(isValidDateAndTime("06/2/2026 1:03"));
+    assertFalse(isValidDateAndTime("2/2026 1:03"));
+    assertFalse(isValidDateAndTime("06/2/2026 1"));
+    assertFalse(isValidDateAndTime("06 1:03"));
+    assertFalse(isValidDateAndTime("06/2 1:03"));
+  }
+
+  @Test
+  void testClosingFile() throws IOException {
+    BufferedReader br_fail = Mockito.mock(BufferedReader.class);
+    BufferedReader br_normal = Mockito.mock(BufferedReader.class);
+    Mockito.doThrow(new IOException()).when(br_fail).close();
+    closeStream(null);
+    closeStream(br_normal);
+    verify(br_normal, times(1)).close();
+    closeStream(br_fail);
+    verify(br_fail).close();
   }
 }

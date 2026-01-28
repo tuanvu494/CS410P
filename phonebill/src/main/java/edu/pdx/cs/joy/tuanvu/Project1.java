@@ -3,6 +3,10 @@ package edu.pdx.cs.joy.tuanvu;
 import com.google.common.annotations.VisibleForTesting;
 
 import java.io.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.logging.Logger;
 
 /**
@@ -20,7 +24,15 @@ public class Project1 {
    */
   @VisibleForTesting
   static boolean isValidDateAndTime(String dateAndTime) {
-    return true;
+    try {
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu H:mm")
+              .withResolverStyle(ResolverStyle.STRICT);
+      LocalDateTime.parse(dateAndTime, formatter);
+      return true;
+    } catch (DateTimeParseException e)
+    {
+      return false;
+    }
   }
 
   /**
@@ -31,6 +43,7 @@ public class Project1 {
    *
    * @return a <code>boolean</code> on whether the format is correct
    */
+  @VisibleForTesting
   public static boolean isValidNumberFormat(String number)
   {
     return number.matches("\\d{3}-\\d{3}-\\d{4}");
@@ -43,7 +56,8 @@ public class Project1 {
    * @param br
    *              the input caller as <code>BufferReader</code>
    */
-  public static void closeStream(BufferedReader br) {
+  @VisibleForTesting
+  public static void closeStream(BufferedReader br)  {
     if (br != null) {
       try {
         br.close();
@@ -63,16 +77,16 @@ public class Project1 {
     String caller_number = ""; //Buffer for caller's number
     String callee_number = ""; //Buffer for callee's number
     String customer_name = ""; //Buffer for customer's name
-    String start_time = ""; //Buffer for call's start time
-    String end_time = ""; //Buffer for call's end time
+    StringBuilder start_time = new StringBuilder(); //Buffer for call's start time
+    StringBuilder end_time = new StringBuilder(); //Buffer for call's end time
     PhoneBill customer; // The customer that made the call
     PhoneCall call; // The call made by the customer
     boolean print = false; // for the print option
     String line; // buffer the read in line for the README file
     BufferedReader br = null; // For reading the file content
+    boolean readmeCheck = false; // tag to stop the program after printing the readme file
 
     // Refer to one of Dave's classes so that we can be sure it is on the classpath
-
     for (String arg : args) {
       if (arg.equals("-README"))
       {
@@ -87,7 +101,7 @@ public class Project1 {
               {
                 System.out.println(line);
               }
-              System.exit(0);
+              //break;
             }
           }
         } catch (IOException e)
@@ -96,7 +110,6 @@ public class Project1 {
         } finally
         {
           closeStream(br);
-          System.exit(1);
         }
       }
 
@@ -107,6 +120,7 @@ public class Project1 {
     }
 
     if (args.length > 0) {
+      outer:
       for (int i = 0; i < args.length; i++)
       {
         switch (i)
@@ -126,8 +140,8 @@ public class Project1 {
                 throw new RuntimeException("Invalid number format for caller");
               } catch (RuntimeException e)
               {
-                System.err.println(e.getMessage());
-                System.exit(1);
+                System.err.println(e.getMessage() + ". format: ###-###-####");
+                //break outer;
               }
             }
             break;
@@ -143,21 +157,49 @@ public class Project1 {
                 throw new RuntimeException("Invalid number format for callee");
               } catch (RuntimeException e)
               {
-                System.err.println(e.getMessage());
-                System.exit(1);
+                System.err.println(e.getMessage() + ". format: ###-###-####");
+                //break outer;
               }
             }
             break;
           case 3:
-            start_time = args[i];
+            start_time = new StringBuilder(args[i]);
             break;
           case 4:
-            end_time = args[i];
+            start_time.append(" ").append(args[i]);;
+            if (!isValidDateAndTime(start_time.toString()))
+            {
+              try
+              {
+                throw new RuntimeException("Invalid date and time format");
+              } catch (RuntimeException e)
+              {
+                System.err.println(e.getMessage() + ". format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
+                //break outer;
+              }
+            }
+            break;
+          case 5:
+            end_time = new StringBuilder(args[i]);
+            break;
+          case 6:
+            end_time.append(" ").append(args[i]);
+            if (!isValidDateAndTime(end_time.toString()))
+            {
+              try
+              {
+                throw new RuntimeException("Invalid date and time format");
+              } catch (RuntimeException e)
+              {
+                System.err.println(e.getMessage() + ". format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
+                //break outer;
+              }
+            }
             break;
         }
       }
         customer = new PhoneBill(customer_name);
-        call = new PhoneCall(caller_number, callee_number, start_time, end_time);
+        call = new PhoneCall(caller_number, callee_number, start_time.toString(), end_time.toString());
         customer.addPhoneCall(call);
         if (print)
         {

@@ -49,7 +49,7 @@ public class PhoneCall extends AbstractPhoneCall {
             }
       if(this.start == null || this.start.isEmpty())
         try {
-          throw new RuntimeException("Require the time the call start");
+          throw new RuntimeException("Require the date and time the call start");
         } catch (RuntimeException e)
         {
           System.err.println(e.getMessage());
@@ -57,7 +57,7 @@ public class PhoneCall extends AbstractPhoneCall {
         }
       if(this.end == null || this.end.isEmpty())
         try {
-          throw new RuntimeException("Require the time the call end");
+          throw new RuntimeException("Require the date and time the call end");
         } catch (RuntimeException e)
         {
           System.err.println(e.getMessage());
