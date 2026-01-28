@@ -33,43 +33,47 @@ class Project1IT extends InvokeMainTestCase {
       MainMethodResult result = invokeMain("-README");
       assertThat(result.getTextWrittenToStandardOut(), containsString("This is a README file!"));
   }
-/*
+
   @Test
   void testErrorHandlingCallerNumber()
   {
       MainMethodResult result1 = invokeMain("name");
       MainMethodResult result2 = invokeMain("name", "000");
-      MainMethodResult result3 = invokeMain("name", "000-000-0000");
-      assertThat(result1.getTextWrittenToStandardError(), containsString("Invalid number format for caller"));
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Require caller's number"));
       assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid number format for caller"));
-      assertThat(result3.getTextWrittenToStandardError(), containsString(""));
+
   }
   @Test
   void testErrorHandlingCalleeNumber()
   {
       MainMethodResult result1 = invokeMain("name", "000-000-0000");
       MainMethodResult result2 = invokeMain("name", "000-000-0000", "000");
-      MainMethodResult result3 = invokeMain("name", "000-000-0000", "000-000-0000");
-      assertThat(result1.getTextWrittenToStandardError(), containsString("Invalid number format for callee"));
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Require callee's number"));
       assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid number format for callee"));
-      assertThat(result3.getTextWrittenToStandardError(), containsString(""));
   }
 
   @Test
   void testErrorHandlingStartTime()
   {
-
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000");
+      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026 1:3", "06/2/2026 1:03");
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Require the date and time the call start"));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for start time"));
   }
 
   @Test
   void testErrorHandlingEndTime()
   {
-
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026 1:03");
+      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026 10:39", "06/2/2026 ");
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Require the date and time the call end"));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for start time"));
   }
 
   @Test
   void testPrintOption()
   {
-
-  }*/
+      MainMethodResult result3 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026 10:39", "06/2/2026 1:03", "-print");
+      //assertThat(result3.getTextWrittenToStandardOut(), containsString("Phone call from"));
+  }
 }

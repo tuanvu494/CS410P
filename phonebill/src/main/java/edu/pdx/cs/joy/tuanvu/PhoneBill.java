@@ -15,7 +15,7 @@ import java.util.List;
 
 public class PhoneBill extends AbstractPhoneBill<PhoneCall> {
   private final String customer; //The customer's name
-  private List<PhoneCall> calllist = new ArrayList<>(); //The list of phone call the customer has made
+  private final List<PhoneCall> calllist = new ArrayList<>(); //The list of phone call the customer has made
 /**
  * Set the customer's name
  *

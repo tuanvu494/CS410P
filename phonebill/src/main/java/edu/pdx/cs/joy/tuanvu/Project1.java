@@ -101,7 +101,7 @@ public class Project1 {
               {
                 System.out.println(line);
               }
-              //break;
+              return;
             }
           }
         } catch (IOException e)
@@ -120,7 +120,6 @@ public class Project1 {
     }
 
     if (args.length > 0) {
-      outer:
       for (int i = 0; i < args.length; i++)
       {
         switch (i)
@@ -141,7 +140,7 @@ public class Project1 {
               } catch (RuntimeException e)
               {
                 System.err.println(e.getMessage() + ". format: ###-###-####");
-                //break outer;
+                return;
               }
             }
             break;
@@ -158,7 +157,7 @@ public class Project1 {
               } catch (RuntimeException e)
               {
                 System.err.println(e.getMessage() + ". format: ###-###-####");
-                //break outer;
+                return;
               }
             }
             break;
@@ -171,11 +170,11 @@ public class Project1 {
             {
               try
               {
-                throw new RuntimeException("Invalid date and time format");
+                throw new RuntimeException("Invalid date and time format for start time");
               } catch (RuntimeException e)
               {
                 System.err.println(e.getMessage() + ". format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
-                //break outer;
+                return;
               }
             }
             break;
@@ -188,11 +187,11 @@ public class Project1 {
             {
               try
               {
-                throw new RuntimeException("Invalid date and time format");
+                throw new RuntimeException("Invalid date and time format for end time");
               } catch (RuntimeException e)
               {
                 System.err.println(e.getMessage() + ". format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
-                //break outer;
+                return;
               }
             }
             break;

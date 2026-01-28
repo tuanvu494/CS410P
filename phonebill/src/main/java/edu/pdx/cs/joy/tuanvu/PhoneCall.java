@@ -37,7 +37,7 @@ public class PhoneCall extends AbstractPhoneCall {
           } catch (RuntimeException e)
             {
               System.err.println(e.getMessage());
-              System.exit(1);
+              return;
             }
         if(this.callee == null || this.callee.isEmpty())
           try {
@@ -45,7 +45,7 @@ public class PhoneCall extends AbstractPhoneCall {
           } catch (RuntimeException e)
             {
               System.err.println(e.getMessage());
-              System.exit(1);
+              return;
             }
       if(this.start == null || this.start.isEmpty())
         try {
@@ -53,7 +53,7 @@ public class PhoneCall extends AbstractPhoneCall {
         } catch (RuntimeException e)
         {
           System.err.println(e.getMessage());
-          System.exit(1);
+          return;
         }
       if(this.end == null || this.end.isEmpty())
         try {
@@ -61,7 +61,6 @@ public class PhoneCall extends AbstractPhoneCall {
         } catch (RuntimeException e)
         {
           System.err.println(e.getMessage());
-          System.exit(1);
         }
     }
   /**
