@@ -75,7 +75,9 @@ class Project1IT extends InvokeMainTestCase {
   @Test
   void testPrintOption()
   {
-      MainMethodResult result3 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:03", "-print");
-      assertThat(result3.getTextWrittenToStandardOut(), containsString("Phone call from"));
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:03", "-print");
+      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:03");
+      assertThat(result1.getTextWrittenToStandardOut(), containsString("Phone call from"));
+      assertThat(result2.getTextWrittenToStandardOut(), containsString("Phone call from"));
   }
 }
