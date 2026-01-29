@@ -24,7 +24,9 @@ class Project1IT extends InvokeMainTestCase {
   @Test
   void testNoCommandLineArguments() {
       MainMethodResult result = invokeMain();
+      MainMethodResult result2 = invokeMain("");
       assertThat(result.getTextWrittenToStandardError(), containsString("Missing phone bill information"));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("Require customer name"));
   }
 
   @Test
@@ -56,7 +58,7 @@ class Project1IT extends InvokeMainTestCase {
   void testErrorHandlingStartTime()
   {
       MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000");
-      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026 1:3", "06/2/2026 1:03");
+      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:3");
       assertThat(result1.getTextWrittenToStandardError(), containsString("Require the date and time the call start"));
       assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for start time"));
   }
@@ -64,16 +66,16 @@ class Project1IT extends InvokeMainTestCase {
   @Test
   void testErrorHandlingEndTime()
   {
-      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026 1:03");
-      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026 10:39", "06/2/2026 ");
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03");
+      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:3");
       assertThat(result1.getTextWrittenToStandardError(), containsString("Require the date and time the call end"));
-      assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for start time"));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for end time"));
   }
 
   @Test
   void testPrintOption()
   {
-      MainMethodResult result3 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026 10:39", "06/2/2026 1:03", "-print");
-      //assertThat(result3.getTextWrittenToStandardOut(), containsString("Phone call from"));
+      MainMethodResult result3 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:03", "-print");
+      assertThat(result3.getTextWrittenToStandardOut(), containsString("Phone call from"));
   }
 }
