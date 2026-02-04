@@ -4,6 +4,11 @@ import edu.pdx.cs.joy.PhoneBillDumper;
 
 import java.io.PrintWriter;
 import java.io.Writer;
+import java.lang.reflect.Array;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * A skeletal implementation of the <code>TextDumper</code> class for Project 2.
@@ -17,10 +22,15 @@ public class TextDumper implements PhoneBillDumper<PhoneBill> {
 
   @Override
   public void dump(PhoneBill bill) {
+    Collection<PhoneCall> buffer = bill.getPhoneCalls();
+    List<PhoneCall> calls = new ArrayList<>(buffer);
     try (
       PrintWriter pw = new PrintWriter(this.writer)
     ) {
       pw.println(bill.getCustomer());
+        for (PhoneCall phoneCall : calls) {
+            pw.println(phoneCall.toString());
+        }
 
       pw.flush();
     }

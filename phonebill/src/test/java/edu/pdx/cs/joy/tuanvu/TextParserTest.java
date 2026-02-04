@@ -2,14 +2,17 @@ package edu.pdx.cs.joy.tuanvu;
 
 import edu.pdx.cs.joy.ParserException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
+import java.io.*;
 
+import static edu.pdx.cs.joy.tuanvu.Project2.isValidDateAndTime;
+import static edu.pdx.cs.joy.tuanvu.Project2.isValidNumberFormat;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.*;
 
 public class TextParserTest {
 
@@ -30,5 +33,88 @@ public class TextParserTest {
 
     TextParser parser = new TextParser(new InputStreamReader(resource));
     assertThrows(ParserException.class, parser::parse);
+  }
+
+  @Test
+  void testNumberValidation()
+  {
+    assertTrue(isValidNumberFormat("000-000-0000"));
+    assertFalse(isValidNumberFormat("000-000-00-00"));
+    assertFalse(isValidNumberFormat("000"));
+  }
+
+  @Test
+  void testDateTimeValidation()
+  {
+    assertTrue(isValidDateAndTime("7/15/2026 10:39"));
+    assertTrue(isValidDateAndTime("06/2/2026 1:03"));
+    assertFalse(isValidDateAndTime("2/2026 1:03"));
+    assertFalse(isValidDateAndTime("06/2/2026 1"));
+    assertFalse(isValidDateAndTime("06 1:03"));
+    assertFalse(isValidDateAndTime("06/2 1:03"));
+  }
+
+  @Test
+  void parserErrorHandlingCaller(@TempDir File tempDir) throws IOException {
+    File textFile = new File(tempDir, "test.txt");
+    textFile.deleteOnExit();
+    String data = "000";
+    FileWriter fw = new FileWriter(textFile);
+    fw.write("name\n");
+    fw.write(data);
+    fw.flush();
+    fw.close();
+
+    TextParser parser = new TextParser(new FileReader(textFile));
+    ParserException e = assertThrows(ParserException.class, parser::parse);
+    assertThat(e.getMessage(), containsString("Invalid number format for caller"));
+  }
+
+  @Test
+  void parserErrorHandlingCallee(@TempDir File tempDir) throws IOException {
+    File textFile = new File(tempDir, "test.txt");
+    textFile.deleteOnExit();
+    String data = "000-000-0000 000";
+    FileWriter fw = new FileWriter(textFile);
+    fw.write("name\n");
+    fw.write(data);
+    fw.flush();
+    fw.close();
+
+    TextParser parser = new TextParser(new FileReader(textFile));
+    ParserException e = assertThrows(ParserException.class, parser::parse);
+    assertThat(e.getMessage(), containsString("Invalid number format for callee"));
+  }
+
+  @Test
+  void parserErrorHandlingStartDateAndTime(@TempDir File tempDir) throws IOException {
+    File textFile = new File(tempDir, "test.txt");
+    textFile.deleteOnExit();
+    String data = "000-000-0000 000-000-0000 06/2/2026 1:3";
+    FileWriter fw = new FileWriter(textFile);
+    fw.write("name\n");
+    fw.write(data);
+    fw.flush();
+    fw.close();
+
+    TextParser parser = new TextParser(new FileReader(textFile));
+    ParserException e = assertThrows(ParserException.class, parser::parse);
+    assertThat(e.getMessage(), containsString("Invalid date and time format for start time"));
+  }
+
+  @Test
+  void parserErrorHandlingEndDateAndTime(@TempDir File tempDir) throws IOException {
+    File textFile = new File(tempDir, "test.txt");
+    textFile.deleteOnExit();
+    String data = "000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9";
+    FileWriter fw = new FileWriter(textFile);
+    fw.write("name\n");
+    fw.write(data);
+    fw.flush();
+    fw.close();
+
+    TextParser parser = new TextParser(new FileReader(textFile));
+    ParserException e = assertThrows(ParserException.class, parser::parse);
+    assertThat(e.getMessage(), containsString("Invalid date and time format for end time"));
   }
 }

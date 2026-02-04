@@ -75,7 +75,7 @@
         <configuration>
           <archive>
             <manifest>
-              <mainClass>edu.pdx.cs.joy.tuanvu.Project1</mainClass>
+              <mainClass>edu.pdx.cs.joy.tuanvu.Project2</mainClass>
             </manifest>
           </archive>
         </configuration>

@@ -1,6 +1,7 @@
 package edu.pdx.cs.joy.tuanvu;
 
 import com.google.common.annotations.VisibleForTesting;
+import edu.pdx.cs.joy.ParserException;
 
 import java.io.*;
 import java.time.LocalDateTime;
@@ -12,7 +13,7 @@ import java.util.logging.Logger;
 /**
  * The main class for the Phone Bill Project
  */
-public class Project1 {
+public class Project2 {
 
   /**
    * Check if the time format is correct
@@ -83,46 +84,69 @@ public class Project1 {
     PhoneCall call; // The call made by the customer
     boolean print = false; // for the print option
     String line; // buffer the read in line for the README file
-    BufferedReader br = null; // For reading the file content
+    BufferedReader readme_reader = null; // For reading the readme file content
+    BufferedReader textFile_reader = null; // For reading the text file
     int curr = 0; // current position of parser
+    boolean textFileMode = false; // check if there is a text file to parse or dump
+    boolean dumper_mode = false; // determine whether if the dumper should be use
+    File new_file = null;
 
     // Refer to one of Dave's classes so that we can be sure it is on the classpath
-    for (String arg : args) {
-      if (arg.equals("-README"))
-      {
-        try
-        {
-          try (InputStream readme = Project1.class.getResourceAsStream("README.txt"))
-          {
-            if (readme != null)
-            {
-              br = new BufferedReader(new InputStreamReader(readme));
-              while ((line = br.readLine()) != null)
-              {
-                System.out.println(line);
-              }
-              return;
-            }
-          }
-        } catch (IOException e)
-        {
-          System.err.println("File not found");
-        } finally
-        {
-          closeStream(br);
-        }
-      }
-
-      if (arg.equals("-print"))
-      {
-        print = true;
-      }
-    }
-
     if (args.length > 0) {
         for (String arg : args) {
-            if (arg.equals("-README") || arg.equals("-print"))
-                continue;
+            if (arg.equals("-README") || arg.equals("-print") || arg.equals("-textFile")){
+                if (arg.equals("-README"))
+                {
+                    try (InputStream readme = Project2.class.getResourceAsStream("README.txt"))
+                    {
+                        if (readme != null)
+                        {
+                            readme_reader = new BufferedReader(new InputStreamReader(readme));
+                            while ((line = readme_reader.readLine()) != null)
+                            {
+                                System.out.println(line);
+                            }
+                            return;
+                        }
+                    } catch (IOException e) {
+                        System.err.println("File not found");
+                    } finally {
+                        closeStream(readme_reader);
+                    }
+                }
+                else if (arg.equals("-print")) {
+                    print = true;
+                    continue;
+                }
+                else {
+                    textFileMode = true;
+                    continue;
+                }
+            }
+
+            if (textFileMode && !dumper_mode)
+            {
+                try {
+                    textFile_reader = new BufferedReader(new FileReader(arg));
+                    if (textFile_reader.readLine() == null) {
+                        dumper_mode = true;
+                        continue;
+                    }
+                    TextParser parser = new TextParser(textFile_reader);
+                    customer = parser.parse();
+                    System.out.println("Data in file are parsed");
+                } catch (IOException e) {
+                    System.err.println("File not found, creating file");
+                    new_file = new File(arg);
+                    dumper_mode = true;
+                    continue;
+                } catch (ParserException e) {
+                    System.err.println(e.getMessage());
+                    return;
+                }
+                break;
+            }
+
             switch (curr) {
                 case 0:
                     customer_name = arg;
@@ -189,6 +213,16 @@ public class Project1 {
         if (print)
         {
           System.out.println(call.toString());
+        }
+
+        if (textFileMode && dumper_mode) {
+            try {
+                assert new_file != null;
+                TextDumper dumper = new TextDumper(new FileWriter(new_file));
+                dumper.dump(customer);
+            } catch (IOException e) {
+                System.err.println("Something went wrong: " + e.getMessage());
+            }
         }
     }
     else {
