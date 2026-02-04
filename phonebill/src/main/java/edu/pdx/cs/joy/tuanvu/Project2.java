@@ -135,6 +135,8 @@ public class Project2 {
                     TextParser parser = new TextParser(textFile_reader);
                     customer = parser.parse();
                     System.out.println("Data in file are parsed");
+                    TextDumper dumper = new TextDumper(new OutputStreamWriter(System.out));
+                    dumper.dump(customer);
                 } catch (IOException e) {
                     System.err.println("File not found, creating file");
                     new_file = new File(arg);

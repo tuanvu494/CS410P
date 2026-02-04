@@ -2,12 +2,17 @@ package edu.pdx.cs.joy.tuanvu;
 
 import edu.pdx.cs.joy.InvokeMainTestCase;
 import org.jspecify.annotations.NonNull;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -24,6 +29,25 @@ class Project1IT extends InvokeMainTestCase {
    private MainMethodResult invokeMain(String... args) {
       return invokeMain( Project2.class, args );
    }
+
+    /**
+     * read in a file path to extract the file content
+     *
+     * @param path
+     *              Path the file
+     * @return the strings read from the file as one <code>String</code>
+     */
+    private String readFile(Path path)
+    {
+        try (BufferedReader br = Files.newBufferedReader(path)) {
+            String customer = br.readLine();
+            String phoneCall = br.readLine();
+            return customer + " " + phoneCall;
+        } catch (IOException e) {
+            System.err.println("Unable to read file");
+            return "";
+        }
+    }
 
   /**
    * Tests that invoking the main method with no arguments issues an error
@@ -91,53 +115,69 @@ class Project1IT extends InvokeMainTestCase {
   @Test
   void testTextFileInput(@TempDir File tempDir)
   {
-      File textFile = new File(tempDir, "test.txt");
-      textFile.deleteOnExit();
+      Path file = tempDir.toPath().resolve("test.txt");
       MainMethodResult result1 = invokeMain("-textFile", "CS410P/phonebill/test/valid-phonebill.txt");
       assertThat(result1.getTextWrittenToStandardError(), containsString(""));
       MainMethodResult result2 = invokeMain("-textFile", "CS410P/phonebill/test/empty-phonebill.txt");
       assertThat(result2.getTextWrittenToStandardError(), containsString(""));
-      MainMethodResult result3 = invokeMain("-textFile", "test.txt");
+      MainMethodResult result3 = invokeMain("-textFile", file.toString());
       assertThat(result3.getTextWrittenToStandardError(), containsString(""));
   }
 
   @Test
-  void testDumperForNonExistFile()
-  {
-      MainMethodResult result1 = invokeMain("-textFile", "CS410P/phonebill/test/out.txt");
-      assertThat(result1.getTextWrittenToStandardError(), containsString("File not found, creating file"));
-      assertThat(result1.getTextWrittenToStandardError(), containsString("Require customer name"));
-  }
-  @Test
   void testFileParser(@TempDir File tempDir) throws IOException
   {
-      File textFile_success = new File(tempDir, "success.txt");
-      textFile_success.deleteOnExit();
-      File textFile_fail = new File(tempDir, "fail.txt");
-      textFile_fail.deleteOnExit();
-      FileWriter writer_fail = getFileWriter(textFile_success, textFile_fail);
-      writer_fail.flush();
-      writer_fail.close();
+      Path file_success = tempDir.toPath().resolve("success.txt");
+      Path file_fail = tempDir.toPath().resolve("fail.txt");
+      String data_success = "name\n 000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:39";
+      String data_fail = "name\n 000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9";
+      Files.writeString(file_success, data_success);
+      Files.writeString(file_fail, data_fail);
 
-      MainMethodResult result1 = invokeMain("-textFile", "success.txt");
-      MainMethodResult result2 = invokeMain("-textFile", "fail.txt");
-      assertThat(result1.getTextWrittenToStandardOut(), containsString("Data in file are parsed"));
+      assertTrue(Files.exists(file_success));
+      assertTrue(Files.exists(file_fail));
+
+      String out1 = readFile(file_success);
+      assertThat(out1, containsString("name"));
+      assertThat(out1, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:39"));
+
+      String out2 = readFile(file_fail);
+      assertThat(out2, containsString("name"));
+      assertThat(out2, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9"));
+
+      MainMethodResult result1 = invokeMain("-textFile", file_success.toString());
+      MainMethodResult result2 = invokeMain("-textFile", file_fail.toString());
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Data in file are parsed"));
       assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for end time"));
   }
 
-    private static @NonNull FileWriter getFileWriter(File textFile_success, File textFile_fail) throws IOException {
-        String data_success = "000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:39";
-        String data_fail = "000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9";
+  @Test
+  void testFileDumper(@TempDir File tempDir)
+  {
+      Path file = tempDir.toPath().resolve("test.txt");
 
-        FileWriter writer_success = new FileWriter(textFile_success);
-        writer_success.write("name\n");
-        writer_success.write(data_success);
-        writer_success.flush();
-        writer_success.close();
+      MainMethodResult result1 = invokeMain("-textFile", file.toString(), "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "7/15/2026", "10:39");
+      MainMethodResult result2 = invokeMain("-textFile", "out.txt", "test2", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "7/15/2026", "10:39");
 
-        FileWriter writer_fail = new FileWriter(textFile_fail);
-        writer_fail.write("name\n");
-        writer_fail.write(data_fail);
-        return writer_fail;
-    }
+      Path created_file = Paths.get("out.txt");
+      assertTrue(Files.exists(file));
+      assertTrue(Files.exists(created_file));
+
+      String test1 = readFile(file);
+      String test2 = readFile(created_file);
+      assertThat(test1, containsString("test1"));
+      assertThat(test1, containsString("Phone call from"));
+      assertThat(test2, containsString("test2"));
+      assertThat(test2, containsString("Phone call from"));
+
+      try {
+          Files.deleteIfExists(created_file);
+      } catch (IOException e) {
+          System.err.println("Failed to delete file. Error: " + e.getMessage());
+      }
+
+      assertThat(result1.getTextWrittenToStandardError(), containsString(""));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("File not found, creating file"));
+  }
+
 }
