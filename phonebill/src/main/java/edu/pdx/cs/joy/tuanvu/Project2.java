@@ -4,6 +4,9 @@ import com.google.common.annotations.VisibleForTesting;
 import edu.pdx.cs.joy.ParserException;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -127,7 +130,8 @@ public class Project2 {
             if (textFileMode && !dumper_mode)
             {
                 try {
-                    textFile_reader = new BufferedReader(new FileReader(arg));
+                    Path file = Paths.get(arg);
+                    textFile_reader = Files.newBufferedReader(file);
                     TextParser parser = new TextParser(textFile_reader);
                     customer = parser.parse();
                     System.out.println("Data in file are parsed");
