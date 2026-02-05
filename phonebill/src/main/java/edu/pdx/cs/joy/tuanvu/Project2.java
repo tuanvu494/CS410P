@@ -89,7 +89,7 @@ public class Project2 {
     int curr = 0; // current position of parser
     boolean textFileMode = false; // check if there is a text file to parse or dump
     boolean dumper_mode = false; // determine whether if the dumper should be use
-    File new_file = null;
+    File new_file = null; // the new file in case the file does not exist
 
     // Refer to one of Dave's classes so that we can be sure it is on the classpath
     if (args.length > 0) {
@@ -128,10 +128,6 @@ public class Project2 {
             {
                 try {
                     textFile_reader = new BufferedReader(new FileReader(arg));
-                    if (textFile_reader.readLine() == null) {
-                        dumper_mode = true;
-                        continue;
-                    }
                     TextParser parser = new TextParser(textFile_reader);
                     customer = parser.parse();
                     System.out.println("Data in file are parsed");
@@ -143,6 +139,10 @@ public class Project2 {
                     dumper_mode = true;
                     continue;
                 } catch (ParserException e) {
+                    if (e.getMessage().equals("Missing customer")) {
+                        dumper_mode = true;
+                        continue;
+                    }
                     System.err.println(e.getMessage());
                     return;
                 }

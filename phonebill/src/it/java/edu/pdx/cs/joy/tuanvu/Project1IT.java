@@ -129,8 +129,8 @@ class Project1IT extends InvokeMainTestCase {
   {
       Path file_success = tempDir.toPath().resolve("success.txt");
       Path file_fail = tempDir.toPath().resolve("fail.txt");
-      String data_success = "name\n 000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:39";
-      String data_fail = "name\n 000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9";
+      String data_success = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:39";
+      String data_fail = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9";
       Files.writeString(file_success, data_success);
       Files.writeString(file_fail, data_fail);
 
@@ -147,7 +147,7 @@ class Project1IT extends InvokeMainTestCase {
 
       MainMethodResult result1 = invokeMain("-textFile", file_success.toString());
       MainMethodResult result2 = invokeMain("-textFile", file_fail.toString());
-      assertThat(result1.getTextWrittenToStandardError(), containsString("Data in file are parsed"));
+      assertThat(result1.getTextWrittenToStandardOut(), containsString("Data in file are parsed"));
       assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for end time"));
   }
 
