@@ -1,4 +1,8 @@
 This is a README file!
+
+name: Tuan Vu
+description: This project simulate how calls made by a customer is reported and displayed with options to match the specific need of the user
+
 usage: java-jar target/phonebill-1.0.0.jar [options] <args>
     args are (in this order):
         customer                    Person whose phone bill we’re modeling
@@ -7,6 +11,7 @@ usage: java-jar target/phonebill-1.0.0.jar [options] <args>
         begin                       Date and time call began (24-hour time)
         end                         Date and time call ended (24-hour time)
     options are (options may appear in any order):
+        -textFile file              Pretty print the phone bill to a text file or standard out (file-)
         -print                      Prints a description of the new phone call
         -README                     Prints a README for this project and exits
     Date and time should be in the format: mm/dd/yyyy hh:mm

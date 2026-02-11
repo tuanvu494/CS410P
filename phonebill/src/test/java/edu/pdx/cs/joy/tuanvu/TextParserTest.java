@@ -46,12 +46,12 @@ public class TextParserTest {
   @Test
   void testDateTimeValidation()
   {
-    assertTrue(isValidDateAndTime("7/15/2026 10:39"));
-    assertTrue(isValidDateAndTime("06/2/2026 1:03"));
+    assertTrue(isValidDateAndTime("7/15/2026 10:39 AM"));
+    assertTrue(isValidDateAndTime("06/2/2026 1:03 PM"));
     assertFalse(isValidDateAndTime("2/2026 1:03"));
     assertFalse(isValidDateAndTime("06/2/2026 1"));
-    assertFalse(isValidDateAndTime("06 1:03"));
-    assertFalse(isValidDateAndTime("06/2 1:03"));
+    assertFalse(isValidDateAndTime("7/15/2026 10:39"));
+    assertFalse(isValidDateAndTime("06/2/2026 1:03 P"));
   }
 
   @Test
@@ -67,7 +67,7 @@ public class TextParserTest {
 
     TextParser parser = new TextParser(new FileReader(textFile));
     ParserException e = assertThrows(ParserException.class, parser::parse);
-    assertThat(e.getMessage(), containsString("Invalid number format for caller"));
+    assertThat(e.getMessage(), containsString("Text file contain invalid number format for caller"));
   }
 
   @Test
@@ -83,14 +83,14 @@ public class TextParserTest {
 
     TextParser parser = new TextParser(new FileReader(textFile));
     ParserException e = assertThrows(ParserException.class, parser::parse);
-    assertThat(e.getMessage(), containsString("Invalid number format for callee"));
+    assertThat(e.getMessage(), containsString("Text file contain invalid number format for callee"));
   }
 
   @Test
   void parserErrorHandlingStartDateAndTime(@TempDir File tempDir) throws IOException {
     File textFile = new File(tempDir, "test.txt");
     textFile.deleteOnExit();
-    String data = "000-000-0000 000-000-0000 06/2/2026 1:3";
+    String data = "000-000-0000 000-000-0000 06/2/2026 1:03 a";
     FileWriter fw = new FileWriter(textFile);
     fw.write("name\n");
     fw.write(data);
@@ -99,14 +99,14 @@ public class TextParserTest {
 
     TextParser parser = new TextParser(new FileReader(textFile));
     ParserException e = assertThrows(ParserException.class, parser::parse);
-    assertThat(e.getMessage(), containsString("Invalid date and time format for start time"));
+    assertThat(e.getMessage(), containsString("Text file contain invalid date and time format for start time"));
   }
 
   @Test
   void parserErrorHandlingEndDateAndTime(@TempDir File tempDir) throws IOException {
     File textFile = new File(tempDir, "test.txt");
     textFile.deleteOnExit();
-    String data = "000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9";
+    String data = "000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:9 a";
     FileWriter fw = new FileWriter(textFile);
     fw.write("name\n");
     fw.write(data);
@@ -115,6 +115,6 @@ public class TextParserTest {
 
     TextParser parser = new TextParser(new FileReader(textFile));
     ParserException e = assertThrows(ParserException.class, parser::parse);
-    assertThat(e.getMessage(), containsString("Invalid date and time format for end time"));
+    assertThat(e.getMessage(), containsString("Text file contain invalid date and time format for end time"));
   }
 }

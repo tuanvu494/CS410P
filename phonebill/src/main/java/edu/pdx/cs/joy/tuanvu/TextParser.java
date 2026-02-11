@@ -33,7 +33,7 @@ public class TextParser implements PhoneBillParser<PhoneBill> {
    */
   public boolean isValidDateAndTime(String dateAndTime) {
     try {
-      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu H:mm")
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a")
               .withResolverStyle(ResolverStyle.STRICT);
       LocalDateTime.parse(dateAndTime, formatter);
       return true;
@@ -81,8 +81,10 @@ public class TextParser implements PhoneBillParser<PhoneBill> {
     String callee = "";
     String startDate = "";
     String startTime = "";
+    String startPeriod = "";
     String endDate = "";
     String endTime = "";
+    String endPeriod = "";
     String phonecall;
 
     try (
@@ -92,7 +94,7 @@ public class TextParser implements PhoneBillParser<PhoneBill> {
       String customer = br.readLine();
 
       if (customer == null) {
-        throw new ParserException("Missing customer");
+        throw new ParserException("Missing customer's name in text file");
       }
       bill = new PhoneBill(customer);
       while((phonecall = br.readLine()) != null){
@@ -104,7 +106,7 @@ public class TextParser implements PhoneBillParser<PhoneBill> {
                 caller = args[i];
               }
               else {
-                  throw new ParserException("Invalid number format for caller. format: ###-###-####");
+                  throw new ParserException("Text file contain invalid number format for caller. format: ###-###-####");
               }
               break;
             case 1:
@@ -112,7 +114,7 @@ public class TextParser implements PhoneBillParser<PhoneBill> {
                 callee = args[i];
               }
               else {
-                  throw new ParserException("Invalid number format for callee. format: ###-###-####");
+                  throw new ParserException("Text file contain invalid number format for callee. format: ###-###-####");
               }
               break;
             case 2:
@@ -120,23 +122,29 @@ public class TextParser implements PhoneBillParser<PhoneBill> {
               break;
             case 3:
               startTime = args[i];
-              if (!isValidDateAndTime(startDate + " " + startTime)) {
-                  throw new ParserException("Invalid date and time format for start time. format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
-              }
               break;
             case 4:
-              endDate = args[i];
+              startPeriod = args[i];
+              if (!isValidDateAndTime(startDate + " " + startTime + " " + startPeriod)) {
+                  throw new ParserException("Text file contain invalid date and time format for start time. format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
+              }
               break;
             case 5:
+              endDate = args[i];
+              break;
+            case 6:
               endTime = args[i];
-              if (!isValidDateAndTime(endDate + " " + endTime)) {
-                  throw new ParserException("Invalid date and time format for end time. format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
+              break;
+            case 7:
+              endPeriod = args[i];
+              if (!isValidDateAndTime(endDate + " " + endTime + " " + endPeriod)) {
+                  throw new ParserException("Text file contain invalid date and time format for end time. format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
               }
               break;
           }
         }
 
-        PhoneCall call = new PhoneCall(caller, callee, startDate + startTime, endDate + endTime);
+        PhoneCall call = new PhoneCall(caller, callee, startDate + " " + startTime + " " + startPeriod, endDate + " " + endTime + " " + endPeriod);
         bill.addPhoneCall(call);
       }
       closeStream(br);

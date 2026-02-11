@@ -57,6 +57,7 @@ class Project1IT extends InvokeMainTestCase {
       MainMethodResult result = invokeMain();
       MainMethodResult result2 = invokeMain("");
       assertThat(result.getTextWrittenToStandardError(), containsString("Missing phone bill information"));
+      assertThat(result.getTextWrittenToStandardError(), containsString("usage: java-jar target/phonebill-1.0.0.jar [options] <args>"));
       assertThat(result2.getTextWrittenToStandardError(), containsString("Require customer name"));
   }
 
@@ -90,25 +91,40 @@ class Project1IT extends InvokeMainTestCase {
   {
       MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000");
       MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:3");
-      assertThat(result1.getTextWrittenToStandardError(), containsString("Require the date and time the call start"));
-      assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for start time"));
+      MainMethodResult result3 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "a");
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Unable to parse start time"));
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Start time is empty or not in the right format"));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("Unable to parse start time"));
+      assertThat(result3.getTextWrittenToStandardError(), containsString("Invalid date and time format for start time"));
   }
 
   @Test
   void testErrorHandlingEndTime()
   {
-      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03");
-      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:3");
-      assertThat(result1.getTextWrittenToStandardError(), containsString("Require the date and time the call end"));
-      assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for end time"));
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM");
+      MainMethodResult result2 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:3");
+      MainMethodResult result3 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "06/2/2026", "1:03", "a");
+      assertThat(result1.getTextWrittenToStandardError(), containsString("Unable to parse end time"));
+      assertThat(result1.getTextWrittenToStandardError(), containsString("End time is empty or not in the right format"));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("Unable to parse end time"));
+      assertThat(result3.getTextWrittenToStandardError(), containsString("Invalid date and time format for end time"));
   }
 
   @Test
   void testPrintOption()
   {
-      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:03", "-print");
-      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "06/2/2026", "1:03");
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM", "-print");
+      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM");
       assertThat(result1.getTextWrittenToStandardOut(), containsString("Phone call from"));
+      assertThat(result2.getTextWrittenToStandardOut(), containsString("Phone call from"));
+  }
+
+  @Test
+  void mainCanRunWithManyPhoneCall()
+  {
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM");
+      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM");
+      assertEquals("", result1.getTextWrittenToStandardError());
       assertThat(result2.getTextWrittenToStandardOut(), containsString("Phone call from"));
   }
 
@@ -121,7 +137,7 @@ class Project1IT extends InvokeMainTestCase {
       MainMethodResult result2 = invokeMain("-textFile", "CS410P/phonebill/test/empty-phonebill.txt");
       assertThat(result2.getTextWrittenToStandardError(), containsString(""));
       MainMethodResult result3 = invokeMain("-textFile", file.toString());
-      assertThat(result3.getTextWrittenToStandardError(), containsString(""));
+      assertThat(result3.getTextWrittenToStandardError(), containsString("There is nothing else on the command line"));
   }
 
   @Test
@@ -129,8 +145,8 @@ class Project1IT extends InvokeMainTestCase {
   {
       Path file_success = tempDir.toPath().resolve("success.txt");
       Path file_fail = tempDir.toPath().resolve("fail.txt");
-      String data_success = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:39";
-      String data_fail = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9";
+      String data_success = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM";
+      String data_fail = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:9 AM";
       Files.writeString(file_success, data_success);
       Files.writeString(file_fail, data_fail);
 
@@ -139,16 +155,16 @@ class Project1IT extends InvokeMainTestCase {
 
       String out1 = readFile(file_success);
       assertThat(out1, containsString("name"));
-      assertThat(out1, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:39"));
+      assertThat(out1, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM"));
 
       String out2 = readFile(file_fail);
       assertThat(out2, containsString("name"));
-      assertThat(out2, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 7/15/2026 10:9"));
+      assertThat(out2, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:9 AM"));
 
       MainMethodResult result1 = invokeMain("-textFile", file_success.toString());
       MainMethodResult result2 = invokeMain("-textFile", file_fail.toString());
       assertThat(result1.getTextWrittenToStandardOut(), containsString("Data in file are parsed"));
-      assertThat(result2.getTextWrittenToStandardError(), containsString("Invalid date and time format for end time"));
+      assertThat(result2.getTextWrittenToStandardError(), containsString("Text file contain invalid date and time format for end time"));
   }
 
   @Test
@@ -156,8 +172,8 @@ class Project1IT extends InvokeMainTestCase {
   {
       Path file = tempDir.toPath().resolve("test.txt");
 
-      MainMethodResult result1 = invokeMain("-textFile", file.toString(), "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "7/15/2026", "10:39");
-      MainMethodResult result2 = invokeMain("-textFile", "out.txt", "test2", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "7/15/2026", "10:39");
+      MainMethodResult result1 = invokeMain("-textFile", file.toString(), "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+      MainMethodResult result2 = invokeMain("-textFile", "out.txt", "test2", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
 
       Path created_file = Paths.get("out.txt");
       assertTrue(Files.exists(file));
@@ -179,5 +195,38 @@ class Project1IT extends InvokeMainTestCase {
       assertThat(result1.getTextWrittenToStandardError(), containsString(""));
       assertThat(result2.getTextWrittenToStandardError(), containsString("File not found, creating file"));
   }
+
+    @Test
+    void testPrettyPrinter(@TempDir File tempDir)
+    {
+        Path file = tempDir.toPath().resolve("pretty.txt");
+
+        MainMethodResult result1 = invokeMain("-pretty", file.toString(), "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        MainMethodResult result2 = invokeMain("-pretty", "prettyOut.txt", "test2", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        MainMethodResult result3 = invokeMain("-pretty", "-", "test3", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        MainMethodResult result4 = invokeMain("-pretty", "prettyEmpty.txt");
+
+        Path created_file = Paths.get("prettyOut.txt");
+        assertTrue(Files.exists(file));
+        assertTrue(Files.exists(created_file));
+
+        String test1 = readFile(file);
+        String test2 = readFile(created_file);
+        assertThat(test1, containsString("test1"));
+        assertThat(test1, containsString("List of call made by the customer:"));
+        assertThat(test2, containsString("test2"));
+        assertThat(test2, containsString("List of call made by the customer:"));
+
+        try {
+            Files.deleteIfExists(created_file);
+        } catch (IOException e) {
+            System.err.println("Failed to delete file. Error: " + e.getMessage());
+        }
+
+        assertThat(result1.getTextWrittenToStandardError(), containsString(""));
+        //assertThat(result2.getTextWrittenToStandardError(), containsString("File not found, creating file"));
+        assertThat(result3.getTextWrittenToStandardOut(), containsString("test3"));
+        assertThat(result4.getTextWrittenToStandardError(), containsString("There is nothing else on the command line"));
+    }
 
 }

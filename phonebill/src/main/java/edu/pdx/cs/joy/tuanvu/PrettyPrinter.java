@@ -1,0 +1,37 @@
+package edu.pdx.cs.joy.tuanvu;
+
+import edu.pdx.cs.joy.PhoneBillDumper;
+
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.Writer;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+public class PrettyPrinter implements PhoneBillDumper<PhoneBill> {
+  private final Writer writer;
+
+  public PrettyPrinter(Writer writer) {
+    this.writer = writer;
+  }
+  @Override
+  public void dump(PhoneBill bill) {
+    Collection<PhoneCall> buffer = bill.getPhoneCalls();
+    List<PhoneCall> calls = new ArrayList<>(buffer);
+    try (
+            PrintWriter pw = new PrintWriter(this.writer)
+    ) {
+      pw.println( "Customer's name: " + bill.getCustomer());
+      pw.println("List of call made by the customer:");
+      for (PhoneCall phoneCall : calls) {
+        long duration = phoneCall.getDurationInMinutes();
+        pw.println(phoneCall.getCaller() + " to " + phoneCall.getCallee()
+                + " from " + phoneCall.getBeginTimeString() + " to " + phoneCall.getEndTimeString()
+                + " in " + duration + " minutes");
+      }
+
+      pw.flush();
+    }
+  }
+}

@@ -5,12 +5,15 @@ import edu.pdx.cs.joy.ParserException;
 
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.Collection;
+import java.util.Objects;
 import java.util.logging.Logger;
 
 /**
@@ -29,7 +32,7 @@ public class Project2 {
   @VisibleForTesting
   static boolean isValidDateAndTime(String dateAndTime) {
     try {
-      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu H:mm")
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a")
               .withResolverStyle(ResolverStyle.STRICT);
       LocalDateTime.parse(dateAndTime, formatter);
       return true;
@@ -54,7 +57,7 @@ public class Project2 {
   }
 
   /**
-   * For closing open files
+   * For closing open reader files
    * credit: Koans AboutFileIO.java by David Whitlock
    *
    * @param br
@@ -72,6 +75,23 @@ public class Project2 {
   }
 
   /**
+   * For closing open writer files
+   *
+   * @param br
+   *              the input caller as <code>BufferReader</code>
+   */
+    @VisibleForTesting
+    public static void closeStream(BufferedWriter br)  {
+        if (br != null) {
+            try {
+                br.close();
+            } catch (IOException e) {
+                Logger.getAnonymousLogger().severe("Unable to close reader.");
+            }
+        }
+    }
+
+  /**
    * The main method for executing code
    *
    * @param args
@@ -83,51 +103,56 @@ public class Project2 {
     String customer_name = ""; //Buffer for customer's name
     StringBuilder start_time = new StringBuilder(); //Buffer for call's start time
     StringBuilder end_time = new StringBuilder(); //Buffer for call's end time
-    PhoneBill customer; // The customer that made the call
-    PhoneCall call; // The call made by the customer
+    PhoneBill customer = null; // The customer that made the call
+    PhoneCall call = null; // The call made by the customer
     boolean print = false; // for the print option
     String line; // buffer the read in line for the README file
     BufferedReader readme_reader = null; // For reading the readme file content
     BufferedReader textFile_reader = null; // For reading the text file
     int curr = 0; // current position of parser
     boolean textFileMode = false; // check if there is a text file to parse or dump
-    boolean dumper_mode = false; // determine whether if the dumper should be use
+    boolean printer = false; // check if there is a file to write to
     File new_file = null; // the new file in case the file does not exist
+    boolean prettyFileMode = false; // check if there is a file to pretty dump
+    PrettyPrinter prettyPrinter = null; // For pretty printing
+    BufferedWriter pretty = null;
 
     // Refer to one of Dave's classes so that we can be sure it is on the classpath
     if (args.length > 0) {
         for (String arg : args) {
-            if (arg.equals("-README") || arg.equals("-print") || arg.equals("-textFile")){
-                if (arg.equals("-README"))
-                {
-                    try (InputStream readme = Project2.class.getResourceAsStream("README.txt"))
-                    {
-                        if (readme != null)
-                        {
-                            readme_reader = new BufferedReader(new InputStreamReader(readme));
-                            while ((line = readme_reader.readLine()) != null)
-                            {
-                                System.out.println(line);
+            if (arg.equals("-README") || arg.equals("-print") || arg.equals("-textFile") || arg.equals("-pretty")){
+                switch (arg) {
+                    case "-README" -> {
+                        try (InputStream readme = Project2.class.getResourceAsStream("README.txt")) {
+                            if (readme != null) {
+                                readme_reader = new BufferedReader(new InputStreamReader(readme));
+                                while ((line = readme_reader.readLine()) != null) {
+                                    System.out.println(line);
+                                }
+                                return;
                             }
-                            return;
+                        } catch (IOException e) {
+                            System.err.println("File not found");
+                        } finally {
+                            closeStream(readme_reader);
                         }
-                    } catch (IOException e) {
-                        System.err.println("File not found");
-                    } finally {
-                        closeStream(readme_reader);
                     }
-                }
-                else if (arg.equals("-print")) {
-                    print = true;
-                    continue;
-                }
-                else {
-                    textFileMode = true;
-                    continue;
+                    case "-print" -> {
+                        print = true;
+                        continue;
+                    }
+                    case "-textFile" -> {
+                        textFileMode = true;
+                        continue;
+                    }
+                    default -> {
+                        prettyFileMode = true;
+                        continue;
+                    }
                 }
             }
 
-            if (textFileMode && !dumper_mode)
+            if (textFileMode && !printer)
             {
                 try {
                     Path file = Paths.get(arg);
@@ -137,27 +162,59 @@ public class Project2 {
                     System.out.println("Data in file are parsed");
                     TextDumper dumper = new TextDumper(new OutputStreamWriter(System.out));
                     dumper.dump(customer);
+                    closeStream(textFile_reader);
                 } catch (IOException e) {
                     System.err.println("File not found, creating file");
                     new_file = new File(arg);
-                    dumper_mode = true;
+                    printer = true;
                     continue;
                 } catch (ParserException e) {
                     if (e.getMessage().equals("Missing customer")) {
-                        dumper_mode = true;
+                        printer = true;
                         continue;
                     }
                     System.err.println(e.getMessage());
+                    closeStream(textFile_reader);
+                    return;
+                } catch (InvalidPathException e) {
+                    System.err.println("Invalid Path: " + arg);
                     return;
                 }
-                break;
+                return;
+            }
+
+            if (prettyFileMode && !printer) {
+                try {
+                    if (arg.equals("-")) {
+                        pretty = new BufferedWriter(new OutputStreamWriter(System.out));
+                        prettyPrinter = new PrettyPrinter(pretty);
+                        printer = true;
+                        continue;
+                    }
+                    Path file = Paths.get(arg);
+                    pretty = Files.newBufferedWriter(file);
+                    prettyPrinter = new PrettyPrinter(pretty);
+                    printer = true;
+                    continue;
+                } catch (IOException e) {
+                    System.err.println("File not found, creating file");
+                    new_file = new File(arg);
+                    printer = true;
+                    continue;
+                } catch (InvalidPathException e) {
+                    System.err.println("Invalid Path: " + arg);
+                    return;
+                }
+            }
+
+            if (customer_name.isEmpty()) {
+                customer_name = arg;
+                customer = new PhoneBill(customer_name);
+                continue;
             }
 
             switch (curr) {
                 case 0:
-                    customer_name = arg;
-                    break;
-                case 1:
                     if (isValidNumberFormat(arg)) {
                         caller_number = arg;
                     } else {
@@ -169,7 +226,7 @@ public class Project2 {
                         }
                     }
                     break;
-                case 2:
+                case 1:
                     if (isValidNumberFormat(arg)) {
                         callee_number = arg;
                     } else {
@@ -181,17 +238,19 @@ public class Project2 {
                         }
                     }
                     break;
-                case 3:
+                case 2:
                     start_time = new StringBuilder(arg);
+                    break;
+                case 3:
+                    start_time.append(" ").append(arg);
                     break;
                 case 4:
                     start_time.append(" ").append(arg);
-                    ;
                     if (!isValidDateAndTime(start_time.toString())) {
                         try {
                             throw new RuntimeException("Invalid date and time format for start time");
                         } catch (RuntimeException e) {
-                            System.err.println(e.getMessage() + ". format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
+                            System.err.println(e.getMessage() + ". format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
                             return;
                         }
                     }
@@ -201,38 +260,72 @@ public class Project2 {
                     break;
                 case 6:
                     end_time.append(" ").append(arg);
+                    break;
+                case 7:
+                    end_time.append(" ").append(arg);
                     if (!isValidDateAndTime(end_time.toString())) {
                         try {
                             throw new RuntimeException("Invalid date and time format for end time");
                         } catch (RuntimeException e) {
-                            System.err.println(e.getMessage() + ". format: MM/dd/yyyy HH:mm or M/d/yyyy H:mm");
+                            System.err.println(e.getMessage() + ". format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
                             return;
                         }
                     }
                     break;
             }
             curr++;
-        }
-        customer = new PhoneBill(customer_name);
-        call = new PhoneCall(caller_number, callee_number, start_time.toString(), end_time.toString());
-        customer.addPhoneCall(call);
-        if (print)
-        {
-          System.out.println(call.toString());
+            if(curr >= 8) {
+                curr = 0;
+                call = new PhoneCall(caller_number, callee_number, start_time.toString(), end_time.toString());
+                customer.addPhoneCall(call);
+            }
         }
 
-        if (textFileMode && dumper_mode) {
-            try {
-                assert new_file != null;
-                TextDumper dumper = new TextDumper(new FileWriter(new_file));
-                dumper.dump(customer);
-            } catch (IOException e) {
-                System.err.println("Something went wrong: " + e.getMessage());
+        //This is mostly for testing and is very unlikely to execute in a normal run
+        if (call == null && customer != null) {
+            call = new PhoneCall(caller_number, callee_number, start_time.toString(), end_time.toString());
+            customer.addPhoneCall(call);
+        }
+
+        if (print)
+        {
+            Collection<PhoneCall> buffer = Objects.requireNonNull(customer).getPhoneCalls();
+            for (PhoneCall calls : buffer) {
+                System.out.println(calls);
             }
+        }
+
+        if (textFileMode && printer) {
+            try (FileWriter wr = new FileWriter(Objects.requireNonNull(new_file))){
+                TextDumper dumper = new TextDumper(wr);
+                dumper.dump(Objects.requireNonNull(customer));
+            } catch (IOException e) {
+                System.err.println("Unable to create text file dumper: " + e.getMessage());
+            } catch (NullPointerException e) {
+                System.err.println("There is nothing else on the command line. TextDumper require at least a phone call on the command line");
+            }
+        }
+
+        if (prettyFileMode && printer) {
+            if(prettyPrinter == null) {
+                try (FileWriter wr = new FileWriter(Objects.requireNonNull(new_file))){
+                    prettyPrinter = new PrettyPrinter(wr);
+                } catch (IOException e) {
+                    System.err.println("Unable to create pretty printer: " + e.getMessage());
+                    return;
+                }
+            }
+            try {
+                prettyPrinter.dump(Objects.requireNonNull(customer));
+            } catch (NullPointerException e) {
+                System.err.println("There is nothing else on the command line. TextDumper require at least a phone call on the command line");
+            }
+            closeStream(pretty);
         }
     }
     else {
       System.err.println("Missing phone bill information");
+      System.err.println("usage: java-jar target/phonebill-1.0.0.jar [options] <args>");
     }
   }
 

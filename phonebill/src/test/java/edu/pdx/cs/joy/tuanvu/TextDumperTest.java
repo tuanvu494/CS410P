@@ -16,6 +16,8 @@ public class TextDumperTest {
   void phoneBillOwnerIsDumpedInTextFormat() {
     String customer = "Test Phone Bill";
     PhoneBill bill = new PhoneBill(customer);
+    PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+    bill.addPhoneCall(test);
 
     StringWriter sw = new StringWriter();
     TextDumper dumper = new TextDumper(sw);
@@ -23,6 +25,10 @@ public class TextDumperTest {
 
     String text = sw.toString();
     assertThat(text, containsString(customer));
+    assertThat(text, containsString("Phone call from"));
+    assertThat(text, containsString("000-000-0000"));
+    assertThat(text, containsString("7/15/26, 10:39 AM"));
+    assertThat(text, containsString("6/2/26, 1:03 PM"));
   }
 
   @Test
@@ -39,3 +45,4 @@ public class TextDumperTest {
     assertThat(read.getCustomer(), equalTo(customer));
   }
 }
+

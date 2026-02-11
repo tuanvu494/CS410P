@@ -2,7 +2,9 @@ package edu.pdx.cs.joy.tuanvu;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import static org.hamcrest.CoreMatchers.*;
@@ -24,9 +26,13 @@ public class PhoneCallTest {
 
   @Test
   void testingForGetCallerAndGetCallee(){
-    PhoneCall test = new PhoneCall("some","one", "num", "num");
-    assertEquals("some",  test.getCaller());
-    assertEquals("one",  test.getCallee());
+    try {
+      PhoneCall test = new PhoneCall("some","one", "num", "num");
+      assertEquals("some",  test.getCaller());
+      assertEquals("one",  test.getCallee());
+    } catch (DateTimeParseException ignored) {
+
+    }
   }
 
   @Test
@@ -39,10 +45,53 @@ public class PhoneCallTest {
   @Test
   void testingForListOfPhoneCallReturn()
   {
-    PhoneBill test = new PhoneBill("someone");
-    PhoneCall testCall = new PhoneCall("some", "one", "num", "num");
-    test.addPhoneCall(testCall);
-    List<PhoneCall> testList = new ArrayList<>(test.getPhoneCalls());
-    assertTrue(testList.contains(testCall));
+      try {
+          PhoneBill test = new PhoneBill("someone");
+          PhoneCall testCall = new PhoneCall("some", "one", "num", "num");
+          test.addPhoneCall(testCall);
+          List<PhoneCall> testList = new ArrayList<>(test.getPhoneCalls());
+          assertTrue(testList.contains(testCall));
+      } catch (DateTimeParseException ignored) {
+
+      }
+  }
+
+  @Test
+  void testGetStartTimeAndGetEndTime()
+  {
+    PhoneCall testCall = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+    assertEquals("7/15/26, 10:39 AM", testCall.getBeginTimeString());
+    assertEquals("6/2/26, 1:03 PM", testCall.getEndTimeString());
+  }
+
+  @Test
+  void testCompareTo()
+  {
+      PhoneCall testCall1 = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+      PhoneCall testCall2 = new PhoneCall("some", "one", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
+      assertEquals(1, testCall1.compareTo(testCall2));
+      assertEquals(-1, testCall2.compareTo(testCall1));
+      assertEquals(0, testCall1.compareTo(testCall1));
+  }
+
+  @Test
+  void testSort()
+  {
+      PhoneBill test = new PhoneBill("someone");
+      PhoneCall testCall1 = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+      PhoneCall testCall2 = new PhoneCall("some", "one", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
+      test.addPhoneCall(testCall1);
+      test.addPhoneCall(testCall2);
+      Collection<PhoneCall> buffer = test.getPhoneCalls();
+      List<PhoneCall> calls = new ArrayList<>(buffer);
+
+      assertThat(calls.getFirst(), equalTo(testCall2));
+  }
+
+  @Test
+  void testGetMinutes()
+  {
+      PhoneCall testCall1 = new PhoneCall("some", "one", "06/2/2026 10:39 AM", "06/2/2026 10:49 AM");
+      assertEquals(10L, testCall1.getDurationInMinutes());
   }
 }

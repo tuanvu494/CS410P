@@ -1,19 +1,27 @@
 package edu.pdx.cs.joy.tuanvu;
 
+import com.google.common.annotations.VisibleForTesting;
 import edu.pdx.cs.joy.AbstractPhoneCall;
+import org.jspecify.annotations.NonNull;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.FormatStyle;
 
 /**
  * This class crate a phone call a customer has made
  *
  * @author Tuan Vu
  */
-public class PhoneCall extends AbstractPhoneCall {
+public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall> {
   private String caller; //The caller's number
   private String callee; //The callee's number
-  private String start; //Time that the call begin
-  private String end; //Time that the call end
+  private LocalDateTime start; //Time that the call begin
+  private LocalDateTime end; //Time that the call end
 
-  /**
+    /**
    * PhoneCall's parameter constructor
    *
    * @param caller
@@ -29,8 +37,8 @@ public class PhoneCall extends AbstractPhoneCall {
       super();
         this.caller = caller;
         this.callee = callee;
-        this.start = start;
-        this.end = end;
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
+
         if(this.caller == null || this.caller.isEmpty())
           try {
             throw new RuntimeException("Require caller's number");
@@ -39,29 +47,30 @@ public class PhoneCall extends AbstractPhoneCall {
               System.err.println(e.getMessage());
               return;
             }
+
         if(this.callee == null || this.callee.isEmpty())
           try {
             throw new RuntimeException("Require callee's number");
           } catch (RuntimeException e)
             {
               System.err.println(e.getMessage());
-              return;
             }
-      if(this.start == null || this.start.isEmpty())
-        try {
-          throw new RuntimeException("Require the date and time the call start");
-        } catch (RuntimeException e)
-        {
-          System.err.println(e.getMessage());
-          return;
-        }
-      if(this.end == null || this.end.isEmpty())
-        try {
-          throw new RuntimeException("Require the date and time the call end");
-        } catch (RuntimeException e)
-        {
-          System.err.println(e.getMessage());
-        }
+
+      try {
+        this.start = LocalDateTime.parse(start, formatter);
+      } catch (DateTimeParseException e) {
+        System.err.println("Unable to parse start time");
+        System.err.println("Start time is empty or not in the right format");
+        return;
+      }
+
+      try {
+        this.end = LocalDateTime.parse(end, formatter);
+      } catch (DateTimeParseException e) {
+        System.err.println("Unable to parse end time");
+        System.err.println("End time is empty or not in the right format");
+        return;
+      }
     }
   /**
    * PhoneCall's default constructor
@@ -101,7 +110,7 @@ public class PhoneCall extends AbstractPhoneCall {
   @Override
   public String getBeginTimeString() {
     //throw new UnsupportedOperationException("This method is not implemented yet");
-    return this.start;
+    return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).format(start);
   }
 
   /**
@@ -112,6 +121,16 @@ public class PhoneCall extends AbstractPhoneCall {
   @Override
   public String getEndTimeString() {
     //throw new UnsupportedOperationException("This method is not implemented yet");
-    return this.end;
+    return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).format(end);
+  }
+
+  @Override
+  public int compareTo(@NonNull PhoneCall o) {
+    return this.start.compareTo(o.start);
+  }
+
+  public long getDurationInMinutes() {
+    Duration duration = Duration.between(this.start, this.end);
+    return duration.abs().toMinutes();
   }
 }

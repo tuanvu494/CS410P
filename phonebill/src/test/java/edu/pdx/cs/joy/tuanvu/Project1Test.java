@@ -45,20 +45,20 @@ class Project1Test {
   @Test
   void testDateTimeValidation()
   {
-    assertTrue(isValidDateAndTime("7/15/2026 10:39"));
-    assertTrue(isValidDateAndTime("06/2/2026 1:03"));
+    assertTrue(isValidDateAndTime("7/15/2026 10:39 AM"));
+    assertTrue(isValidDateAndTime("06/2/2026 1:03 PM"));
     assertFalse(isValidDateAndTime("2/2026 1:03"));
     assertFalse(isValidDateAndTime("06/2/2026 1"));
-    assertFalse(isValidDateAndTime("06 1:03"));
-    assertFalse(isValidDateAndTime("06/2 1:03"));
+    assertFalse(isValidDateAndTime("7/15/2026 10:39"));
+    assertFalse(isValidDateAndTime("06/2/2026 1:03 P"));
   }
 
   @Test
-  void testClosingFile() throws IOException {
+  void testClosingFileReader() throws IOException {
     BufferedReader br_fail = Mockito.mock(BufferedReader.class);
     BufferedReader br_normal = Mockito.mock(BufferedReader.class);
     Mockito.doThrow(new IOException()).when(br_fail).close();
-    closeStream(null);
+    closeStream((BufferedReader) null);
     closeStream(br_normal);
     verify(br_normal, times(1)).close();
     closeStream(br_fail);

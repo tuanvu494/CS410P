@@ -5,6 +5,7 @@ import edu.pdx.cs.joy.AbstractPhoneBill;
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -54,6 +55,7 @@ public class PhoneBill extends AbstractPhoneBill<PhoneCall> {
   public void addPhoneCall(PhoneCall call) {
     //throw new UnsupportedOperationException("This method is not implemented yet");
     calllist.add(call);
+    Collections.sort(calllist);
   }
 
   /**
