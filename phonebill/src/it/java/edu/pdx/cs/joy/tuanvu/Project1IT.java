@@ -224,7 +224,7 @@ class Project1IT extends InvokeMainTestCase {
         }
 
         assertThat(result1.getTextWrittenToStandardError(), containsString(""));
-        //assertThat(result2.getTextWrittenToStandardError(), containsString("File not found, creating file"));
+        //assertThat(result2.getTextWrittenToStandardError(), containsString("File not found, creating file")); // this doesn't work for some reason
         assertThat(result3.getTextWrittenToStandardOut(), containsString("test3"));
         assertThat(result4.getTextWrittenToStandardError(), containsString("There is nothing else on the command line"));
     }
