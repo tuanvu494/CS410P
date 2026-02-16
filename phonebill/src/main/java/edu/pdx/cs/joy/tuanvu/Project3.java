@@ -19,7 +19,7 @@ import java.util.logging.Logger;
 /**
  * The main class for the Phone Bill Project
  */
-public class Project2 {
+public class Project3 {
 
   /**
    * Check if the time format is correct
@@ -123,7 +123,7 @@ public class Project2 {
             if (arg.equals("-README") || arg.equals("-print") || arg.equals("-textFile") || arg.equals("-pretty")){
                 switch (arg) {
                     case "-README" -> {
-                        try (InputStream readme = Project2.class.getResourceAsStream("README.txt")) {
+                        try (InputStream readme = Project3.class.getResourceAsStream("README.txt")) {
                             if (readme != null) {
                                 readme_reader = new BufferedReader(new InputStreamReader(readme));
                                 while ((line = readme_reader.readLine()) != null) {

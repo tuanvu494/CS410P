@@ -6,13 +6,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.*;
 
-import static edu.pdx.cs.joy.tuanvu.Project2.isValidDateAndTime;
-import static edu.pdx.cs.joy.tuanvu.Project2.isValidNumberFormat;
+import static edu.pdx.cs.joy.tuanvu.Project3.isValidDateAndTime;
+import static edu.pdx.cs.joy.tuanvu.Project3.isValidNumberFormat;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.mockito.Mockito.*;
 
 public class TextParserTest {
 
