@@ -1,13 +1,16 @@
 package edu.pdx.cs.joy.tuanvu;
 
+import net.bytebuddy.implementation.bind.annotation.IgnoreForBinding;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.sql.*;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * A simple example unit test that demonstrates persisting a PhoneBill
@@ -27,7 +30,10 @@ public class PhoneBillDAOTest {
     connection = DriverManager.getConnection("jdbc:h2:mem:phonebill_test");
 
     // Create the phone_bills table
-    PhoneBillDAO.createTable(connection);
+    PhoneBillDAO.createCustomerTable(connection);
+
+    // Create the phone call table
+    PhoneBillDAO.createPhoneCallTable(connection);
 
     // Create the DAO
     dao = new PhoneBillDAO(connection);
@@ -46,7 +52,7 @@ public class PhoneBillDAOTest {
     PhoneBill bill = new PhoneBill(customerName);
 
     // Persist the phone bill using the DAO
-    dao.save(bill);
+    dao.saveCustomer(bill);
 
     // Fetch the phone bill by customer name
     PhoneBill fetchedBill = dao.findByCustomer(customerName);
@@ -60,6 +66,37 @@ public class PhoneBillDAOTest {
   public void returnsNullWhenPhoneBillNotFound() throws SQLException {
     PhoneBill fetchedBill = dao.findByCustomer("Non-existent Customer");
     assertThat(fetchedBill, is(nullValue()));
+  }
+
+  @Test
+  public void canHaveMultipleBillAndUniqueId() throws SQLException {
+    String name1 = "name1";
+    String name2 = "name2";
+
+    PhoneBill bill1 = new PhoneBill(name1);
+    PhoneBill bill2 = new PhoneBill(name2);
+
+    dao.saveCustomer(bill1);
+    dao.saveCustomer(bill2);
+
+    String countSQL = "SELECT COUNT(id) FROM customers GROUP BY id HAVING COUNT(id) > 1";
+    try(PreparedStatement statement = connection.prepareStatement(countSQL)) {
+      ResultSet rs = statement.executeQuery();
+      assertFalse(rs.next());
+    }
+  }
+
+  @Disabled
+  @Test
+  public void canCreateTablePhoneCall() throws SQLException {
+    String name = "name";
+
+    PhoneBill bill = new PhoneBill(name);
+    dao.saveCustomer(bill);
+
+    int id = PhoneBillDAO.getCustomerId(connection, name);
+    PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+    dao.savePhoneCall(call, id);
   }
 }
 
