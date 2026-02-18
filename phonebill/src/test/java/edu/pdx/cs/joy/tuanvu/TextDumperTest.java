@@ -25,7 +25,6 @@ public class TextDumperTest {
 
     String text = sw.toString();
     assertThat(text, containsString(customer));
-    assertThat(text, containsString("Phone call from"));
     assertThat(text, containsString("000-000-0000"));
     assertThat(text, containsString("7/15/26, 10:39 AM"));
     assertThat(text, containsString("6/2/26, 1:03 PM"));

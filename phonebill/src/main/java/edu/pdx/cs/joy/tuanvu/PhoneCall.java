@@ -145,6 +145,6 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
    * @return the phone call input as <code>String</code>
    */
   public String returnFormatedAll() {
-    return this.caller + " " + this.callee + " " + this.start + " " + this.end;
+    return this.caller + " " + this.callee + " " + this.getBeginTimeString() + " " + this.getEndTimeString();
   }
 }
