@@ -129,8 +129,22 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
     return this.start.compareTo(o.start);
   }
 
+  /**
+   * return the duration of the call in minutes
+   *
+   * @return the duration as <code>long</code>
+   */
   public long getDurationInMinutes() {
     Duration duration = Duration.between(this.start, this.end);
     return duration.abs().toMinutes();
+  }
+
+  /**
+   * return the phone call like the command for file reading
+   *
+   * @return the phone call input as <code>String</code>
+   */
+  public String returnFormatedAll() {
+    return this.caller + " " + this.callee + " " + this.start + " " + this.end;
   }
 }

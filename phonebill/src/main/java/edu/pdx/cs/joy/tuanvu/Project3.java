@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.DriverManager;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -115,12 +117,14 @@ public class Project3 {
     File new_file = null; // the new file in case the file does not exist
     boolean prettyFileMode = false; // check if there is a file to pretty dump
     PrettyPrinter prettyPrinter = null; // For pretty printing
-    BufferedWriter pretty = null;
+    BufferedWriter pretty = null; // also for pretty printing
+    boolean dbMode = false; // check if there is a database file
+    //Connection connection; // Connection to the database file
 
     // Refer to one of Dave's classes so that we can be sure it is on the classpath
     if (args.length > 0) {
         for (String arg : args) {
-            if (arg.equals("-README") || arg.equals("-print") || arg.equals("-textFile") || arg.equals("-pretty")){
+            if (arg.equals("-README") || arg.equals("-print") || arg.equals("-textFile") || arg.equals("-pretty") || arg.equals("-dbFile")){
                 switch (arg) {
                     case "-README" -> {
                         try (InputStream readme = Project3.class.getResourceAsStream("README.txt")) {
@@ -145,11 +149,20 @@ public class Project3 {
                         textFileMode = true;
                         continue;
                     }
-                    default -> {
+                    case "-pretty" -> {
                         prettyFileMode = true;
                         continue;
                     }
+                    default -> {
+                        dbMode = true;
+                        continue;
+                    }
                 }
+            }
+
+            if (textFileMode && dbMode) {
+                System.err.println("Invalid action. You can not use -textFile and -dbFile at the same time");
+                return;
             }
 
             if (textFileMode && !printer)
@@ -212,6 +225,14 @@ public class Project3 {
                 customer = new PhoneBill(customer_name);
                 continue;
             }
+
+            /*
+            if(dbMode) {
+                try(BufferedReader reader = Files.newBufferedReader(arg)) {
+
+                }
+            }
+             */
 
             switch (curr) {
                 case 0:

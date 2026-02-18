@@ -30,7 +30,7 @@ public class TextDumper implements PhoneBillDumper<PhoneBill> {
     ) {
       pw.println(bill.getCustomer());
         for (PhoneCall phoneCall : calls) {
-            pw.println(phoneCall.toString());
+            pw.println(phoneCall.returnFormatedAll());
         }
 
       pw.flush();

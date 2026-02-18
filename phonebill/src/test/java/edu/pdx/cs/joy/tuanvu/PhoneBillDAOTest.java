@@ -94,7 +94,7 @@ public class PhoneBillDAOTest {
     PhoneBill bill = new PhoneBill(name);
     dao.saveCustomer(bill);
 
-    int id = PhoneBillDAO.getCustomerId(connection, name);
+    int id = dao.getCustomerId(connection, name);
     PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
     dao.savePhoneCall(call, id);
   }
