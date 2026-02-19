@@ -18,7 +18,7 @@ public class JDBCDumper implements PhoneBillDumper<PhoneBill> {
 
 
     @Override
-    public void dump(PhoneBill bill) {
+    public void dump(PhoneBill bill) throws RuntimeException{
         Collection<PhoneCall> buffer = bill.getPhoneCalls();
         List<PhoneCall> calls = new ArrayList<>(buffer);
         PhoneBillDAO dao = new PhoneBillDAO(connection);

@@ -2,6 +2,8 @@ package edu.pdx.cs.joy.tuanvu;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -62,6 +64,18 @@ public class PhoneCallTest {
     PhoneCall testCall = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
     assertEquals("7/15/26, 10:39 AM", testCall.getBeginTimeString());
     assertEquals("6/2/26, 1:03 PM", testCall.getEndTimeString());
+  }
+
+  @Test
+  void getStartAndEndTimeAsLocalDateTime() {
+      PhoneCall testCall = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
+
+      LocalDateTime testStart = LocalDateTime.parse("7/15/2026 10:39 AM", formatter);
+      LocalDateTime testEnd = LocalDateTime.parse("06/2/2026 1:03 PM", formatter);
+
+      assertEquals(testStart, testCall.getStartAsLocalDateTime());
+      assertEquals(testEnd, testCall.getEndAsLocalDateTime());
   }
 
   @Test

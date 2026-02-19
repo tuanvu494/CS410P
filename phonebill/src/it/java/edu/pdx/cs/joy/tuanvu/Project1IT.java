@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.*;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -224,6 +225,66 @@ class Project1IT extends InvokeMainTestCase {
         //assertThat(result2.getTextWrittenToStandardError(), containsString("File not found, creating file")); // this doesn't work for some reason
         assertThat(result3.getTextWrittenToStandardOut(), containsString("test3"));
         assertThat(result4.getTextWrittenToStandardError(), containsString("There is nothing else on the command line"));
+    }
+
+    @Test
+    void canParseAndConvert(@TempDir File tempDir) throws SQLException, IOException {
+        // Create an in-memory H2 database
+        Connection connection = DriverManager.getConnection("jdbc:h2:mem:phonebill_test;DB_CLOSE_DELAY=-1");
+
+        // Create the phone_bills table
+        PhoneBillDAO.createCustomerTable(connection);
+
+        // Create the phone call table
+        PhoneBillDAO.createPhoneCallTable(connection);
+
+        String customer = "Test Phone Bill";
+        PhoneBill bill = new PhoneBill(customer);
+        PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+        bill.addPhoneCall(test);
+
+        JDBCDumper dumper = new JDBCDumper(connection);
+        dumper.dump(bill);
+
+        MainMethodResult result1 = invokeMain("-dbFile", "jdbc:h2:mem:phonebill_test");
+        assertThat(result1.getTextWrittenToStandardOut(), containsString("Customer's name: "));
+        assertThat(result1.getTextWrittenToStandardOut(), containsString(customer));
+        assertThat(result1.getTextWrittenToStandardOut(), containsString("List of call made by the customer:"));
+
+        Path file_success = tempDir.toPath().resolve("success.txt");
+        String data_success = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM";
+        Files.writeString(file_success, data_success);
+
+        assertTrue(Files.exists(file_success));
+
+        String out1 = readFile(file_success);
+        assertThat(out1, containsString("name"));
+        assertThat(out1, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM"));
+
+        MainMethodResult result2 = invokeMain("-dbFile", file_success.toString());
+        assertThat(result2.getTextWrittenToStandardOut(), containsString("Customer's name: "));
+        assertThat(result2.getTextWrittenToStandardOut(), containsString("name"));
+        assertThat(result2.getTextWrittenToStandardOut(), containsString("List of call made by the customer:"));
+
+        if (connection != null && !connection.isClosed()) {
+            connection.close();
+        }
+    }
+
+    @Test
+    void canDumpWithEmptyTable() throws SQLException {
+        Connection connection = DriverManager.getConnection("jdbc:h2:mem:phonebill_test;DB_CLOSE_DELAY=-1");
+
+        // Create the phone_bills table
+        PhoneBillDAO.createCustomerTable(connection);
+
+        // Create the phone call table
+        PhoneBillDAO.createPhoneCallTable(connection);
+
+        MainMethodResult result1 = invokeMain("-dbFile", "jdbc:h2:mem:phonebill_test", "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        assertThat(result1.getTextWrittenToStandardOut(), containsString("Customer's name: "));
+        assertThat(result1.getTextWrittenToStandardOut(), containsString("test1"));
+        assertThat(result1.getTextWrittenToStandardOut(), containsString("List of call made by the customer:"));
     }
 
 }

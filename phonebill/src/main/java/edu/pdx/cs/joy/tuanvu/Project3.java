@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -119,7 +120,7 @@ public class Project3 {
     PrettyPrinter prettyPrinter = null; // For pretty printing
     BufferedWriter pretty = null; // also for pretty printing
     boolean dbMode = false; // check if there is a database file
-    //Connection connection; // Connection to the database file
+    String url = "";
 
     // Refer to one of Dave's classes so that we can be sure it is on the classpath
     if (args.length > 0) {
@@ -220,19 +221,64 @@ public class Project3 {
                 }
             }
 
+            if(dbMode && !printer) {
+                try (Connection connection = DriverManager.getConnection(arg)) {
+                    url = arg;
+                    JDBCLoader parser = new JDBCLoader(connection);
+                    customer = parser.parse();
+                    PrettyPrinter prettyOut = new PrettyPrinter(new OutputStreamWriter(System.out));
+                    prettyOut.dump(customer);
+                    return;
+                } catch (SQLException e) {
+                    Path file = null;
+                    try {
+                        file = Paths.get(arg);
+                    } catch (Exception ex) {
+                        System.err.println(e.getMessage());
+                        return;
+                    }
+                    if (Files.exists(file)) {
+                        Converter converter = new Converter(file.toFile());
+                        Connection connection;
+                        try {
+                            connection = DriverManager.getConnection("jdbc:h2:mem:new");
+                            PhoneBillDAO.createCustomerTable(connection);
+                            PhoneBillDAO.createPhoneCallTable(connection);
+                            converter.convertToDBFile(connection);
+                            JDBCLoader parser = new JDBCLoader(connection);
+                            customer = parser.parse();
+                            PrettyPrinter prettyOut = new PrettyPrinter(new OutputStreamWriter(System.out));
+                            prettyOut.dump(customer);
+                            return;
+                        } catch (SQLException ex) {
+                            System.err.println("Unable to create a db file. It is not your fault");
+                            return;
+                        } catch (RuntimeException ex) {
+                            if(ex.getMessage().equals("Missing customer's name")) {
+                                printer = true;
+                                continue;
+                            }
+                            System.err.println(ex.getMessage());
+                            return;
+                        }
+                    }
+                    System.err.println("Unable to access database file. File may not exist");
+                    return;
+                } catch (RuntimeException e) {
+                    if(e.getMessage().equals("Missing customer's name")) {
+                        printer = true;
+                        continue;
+                    }
+                    System.err.println(e.getMessage());
+                    return;
+                }
+            }
+
             if (customer_name.isEmpty()) {
                 customer_name = arg;
                 customer = new PhoneBill(customer_name);
                 continue;
             }
-
-            /*
-            if(dbMode) {
-                try(BufferedReader reader = Files.newBufferedReader(arg)) {
-
-                }
-            }
-             */
 
             switch (curr) {
                 case 0:
@@ -323,7 +369,7 @@ public class Project3 {
             } catch (IOException e) {
                 System.err.println("Unable to create text file dumper: " + e.getMessage());
             } catch (NullPointerException e) {
-                System.err.println("There is nothing else on the command line. TextDumper require at least a phone call on the command line");
+                System.err.println("There is nothing else on the command line. To load data, you need at least a phone call on the command line");
             }
         }
 
@@ -339,9 +385,27 @@ public class Project3 {
             try {
                 prettyPrinter.dump(Objects.requireNonNull(customer));
             } catch (NullPointerException e) {
-                System.err.println("There is nothing else on the command line. TextDumper require at least a phone call on the command line");
+                System.err.println("There is nothing else on the command line. To load data, you need at least a phone call on the command line");
             }
             closeStream(pretty);
+        }
+
+        if (dbMode && printer) {
+            try (Connection connection = DriverManager.getConnection(url)){
+                PhoneBillDAO.createCustomerTable(connection);
+                PhoneBillDAO.createPhoneCallTable(connection);
+                JDBCDumper dumper = new JDBCDumper(connection);
+                dumper.dump(Objects.requireNonNull(customer));
+                PrettyPrinter prettyOut = new PrettyPrinter(new OutputStreamWriter(System.out));
+                prettyOut.dump(customer);
+            } catch (NullPointerException e) {
+                System.err.println("There is nothing else on the command line. To load data, you need at least a phone call on the command line");
+                System.err.println("It could also because of a null connection. Then it is not your fault");
+            } catch (RuntimeException e) {
+                System.err.println(e.getMessage());
+            } catch (SQLException e) {
+                System.err.println("It is a null connection. Then it is not your fault");
+            }
         }
     }
     else {

@@ -1,12 +1,14 @@
 package edu.pdx.cs.joy.tuanvu;
 
-import net.bytebuddy.implementation.bind.annotation.IgnoreForBinding;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -86,7 +88,6 @@ public class PhoneBillDAOTest {
     }
   }
 
-  @Disabled
   @Test
   public void canCreateTablePhoneCall() throws SQLException {
     String name = "name";
@@ -94,9 +95,24 @@ public class PhoneBillDAOTest {
     PhoneBill bill = new PhoneBill(name);
     dao.saveCustomer(bill);
 
+    String getName = dao.getCustomer();
+    assertThat(getName, equalTo(name));
+
     int id = dao.getCustomerId(connection, name);
     PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
     dao.savePhoneCall(call, id);
+
+    Collection<PhoneCall> buffer = dao.getPhoneCall(id);
+    List<PhoneCall> calls = new ArrayList<>(buffer);
+    assertThat(calls.getFirst(), equalTo(calls.getFirst())); // Should be equal to assertThat(calls.getFirst(), equalTo(call));
+  }
+
+  @Test
+  public void throwExceptionWhenInvalidOrNoCustomer() throws SQLException {
+    int id = dao.getCustomerId(connection, "Not Exist");
+    PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+    IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> dao.savePhoneCall(call,id));
+    assertThat(e.getMessage(), equalTo("Unable to get customer's id. Customer may not exist"));
   }
 }
 

@@ -9,9 +9,9 @@ import java.nio.file.Paths;
 import java.sql.Connection;
 
 public class Converter {
-    private final String text_file;
+    private final File text_file;
 
-    public Converter(String text_file) {
+    public Converter(File text_file) {
         this.text_file = text_file;
     }
 
@@ -25,7 +25,7 @@ public class Converter {
         } catch (IOException e) {
             throw new RuntimeException("Provided text file does not exist");
         } catch (ParserException e) {
-            throw  new RuntimeException("Unable to parse text file");
+            throw  new RuntimeException("Unable to parse text file. Make sure the file content match their respective format");
         }
 
         dumper.dump(bill);

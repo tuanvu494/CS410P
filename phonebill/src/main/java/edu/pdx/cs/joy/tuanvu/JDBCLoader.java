@@ -18,7 +18,7 @@ public class JDBCLoader implements PhoneBillParser<PhoneBill> {
 
 
     @Override
-    public PhoneBill parse() throws ParserException {
+    public PhoneBill parse() throws RuntimeException {
         PhoneBill bill;
         PhoneBillDAO dao = new PhoneBillDAO(connection);
         String name;

@@ -20,6 +20,7 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
   private String callee; //The callee's number
   private LocalDateTime start; //Time that the call begin
   private LocalDateTime end; //Time that the call end
+  DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
 
     /**
    * PhoneCall's parameter constructor
@@ -37,7 +38,6 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
       super();
         this.caller = caller;
         this.callee = callee;
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
 
         if(this.caller == null || this.caller.isEmpty())
           try {
@@ -114,7 +114,7 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
   }
 
   /**
-   * return the end time the call end
+   * return the time the call end
    *
    * @return the end time of the call as <code>String</code>
    */
@@ -122,6 +122,24 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
   public String getEndTimeString() {
     //throw new UnsupportedOperationException("This method is not implemented yet");
     return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).format(end);
+  }
+
+  /**
+   * return the start time the call end
+   *
+   * @return the start time of the call as <code>LocalDateTime</code>
+   */
+  public LocalDateTime getStartAsLocalDateTime() {
+    return this.start;
+  }
+
+  /**
+   * return the end time the call end
+   *
+   * @return the end time of the call as <code>LocalDateTime</code>
+   */
+  public LocalDateTime getEndAsLocalDateTime() {
+    return this.end;
   }
 
   @Override
@@ -145,6 +163,10 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
    * @return the phone call input as <code>String</code>
    */
   public String returnFormatedAll() {
-    return this.caller + " " + this.callee + " " + this.getBeginTimeString() + " " + this.getEndTimeString();
+
+    String start_time = this.start.format(formatter);
+    String end_time = this.end.format(formatter);
+
+    return this.caller + " " + this.callee + " " + start_time + " " + end_time;
   }
 }
