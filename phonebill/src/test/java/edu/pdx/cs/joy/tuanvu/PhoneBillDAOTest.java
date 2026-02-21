@@ -99,7 +99,7 @@ public class PhoneBillDAOTest {
     assertThat(getName, equalTo(name));
 
     int id = dao.getCustomerId(connection, name);
-    PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+    PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
     dao.savePhoneCall(call, id);
 
     Collection<PhoneCall> buffer = dao.getPhoneCall(id);
@@ -110,7 +110,7 @@ public class PhoneBillDAOTest {
   @Test
   public void throwExceptionWhenInvalidOrNoCustomer() throws SQLException {
     int id = dao.getCustomerId(connection, "Not Exist");
-    PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+    PhoneCall call = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
     IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> dao.savePhoneCall(call,id));
     assertThat(e.getMessage(), equalTo("Unable to get customer's id. Customer may not exist"));
   }

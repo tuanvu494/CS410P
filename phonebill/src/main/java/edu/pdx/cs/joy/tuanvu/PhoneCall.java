@@ -71,6 +71,10 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
         System.err.println("End time is empty or not in the right format");
         return;
       }
+
+      if (this.start.isAfter(this.end)) {
+        throw new IllegalArgumentException("End time can not be before start time");
+      }
     }
   /**
    * PhoneCall's default constructor

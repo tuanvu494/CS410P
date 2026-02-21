@@ -61,18 +61,18 @@ public class PhoneCallTest {
   @Test
   void testGetStartTimeAndGetEndTime()
   {
-    PhoneCall testCall = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
-    assertEquals("7/15/26, 10:39 AM", testCall.getBeginTimeString());
-    assertEquals("6/2/26, 1:03 PM", testCall.getEndTimeString());
+    PhoneCall testCall = new PhoneCall("some", "one", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
+    assertEquals("6/2/26, 1:03 PM", testCall.getBeginTimeString());
+    assertEquals("7/15/26, 10:39 AM", testCall.getEndTimeString());
   }
 
   @Test
   void getStartAndEndTimeAsLocalDateTime() {
-      PhoneCall testCall = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+      PhoneCall testCall = new PhoneCall("some", "one", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
       DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
 
-      LocalDateTime testStart = LocalDateTime.parse("7/15/2026 10:39 AM", formatter);
-      LocalDateTime testEnd = LocalDateTime.parse("06/2/2026 1:03 PM", formatter);
+      LocalDateTime testStart = LocalDateTime.parse("06/2/2026 1:03 PM", formatter);
+      LocalDateTime testEnd = LocalDateTime.parse("7/15/2026 10:39 AM", formatter);
 
       assertEquals(testStart, testCall.getStartAsLocalDateTime());
       assertEquals(testEnd, testCall.getEndAsLocalDateTime());
@@ -81,7 +81,7 @@ public class PhoneCallTest {
   @Test
   void testCompareTo()
   {
-      PhoneCall testCall1 = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+      PhoneCall testCall1 = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "08/2/2026 1:03 PM");
       PhoneCall testCall2 = new PhoneCall("some", "one", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
       assertEquals(1, testCall1.compareTo(testCall2));
       assertEquals(-1, testCall2.compareTo(testCall1));
@@ -89,10 +89,10 @@ public class PhoneCallTest {
   }
 
   @Test
-  void testSort()
+  void testSortWithDifferentStartTime()
   {
       PhoneBill test = new PhoneBill("someone");
-      PhoneCall testCall1 = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+      PhoneCall testCall1 = new PhoneCall("some", "one", "7/15/2026 10:39 AM", "08/2/2026 1:03 PM");
       PhoneCall testCall2 = new PhoneCall("some", "one", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
       test.addPhoneCall(testCall1);
       test.addPhoneCall(testCall2);
@@ -107,5 +107,23 @@ public class PhoneCallTest {
   {
       PhoneCall testCall1 = new PhoneCall("some", "one", "06/2/2026 10:39 AM", "06/2/2026 10:49 AM");
       assertEquals(10L, testCall1.getDurationInMinutes());
+  }
+
+  @Test
+  void throwExceptionWhenStartIsAfterEnd() {
+      assertThrows(IllegalArgumentException.class, () -> new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM"));
+  }
+
+  @Test
+  void testSortWithSameStartTime() {
+      PhoneBill test = new PhoneBill("someone");
+      PhoneCall testCall1 = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
+      PhoneCall testCall2 = new PhoneCall("111-111-1111", "111-111-1111", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
+      test.addPhoneCall(testCall1);
+      test.addPhoneCall(testCall2);
+      Collection<PhoneCall> buffer = test.getPhoneCalls();
+      List<PhoneCall> calls = new ArrayList<>(buffer);
+
+      assertThat(calls.getFirst(), equalTo(testCall1));
   }
 }

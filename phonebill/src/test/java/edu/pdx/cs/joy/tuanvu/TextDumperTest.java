@@ -9,6 +9,7 @@ import java.io.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class TextDumperTest {
 
@@ -16,7 +17,7 @@ public class TextDumperTest {
   void phoneBillOwnerIsDumpedInTextFormat() {
     String customer = "Test Phone Bill";
     PhoneBill bill = new PhoneBill(customer);
-    PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+    PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
     bill.addPhoneCall(test);
 
     StringWriter sw = new StringWriter();
@@ -42,6 +43,18 @@ public class TextDumperTest {
     TextParser parser = new TextParser(new FileReader(textFile));
     PhoneBill read = parser.parse();
     assertThat(read.getCustomer(), equalTo(customer));
+  }
+
+  @Test
+  void canThrowExceptionWhenNameDiffer(@TempDir File tempDir) throws IOException {
+    String customer = "Test Phone Bill";
+    PhoneBill bill = new PhoneBill(customer);
+
+    File textFile = new File(tempDir, "apptbook.txt");
+    TextDumper dumper = new TextDumper(new FileWriter(textFile));
+    dumper.dump(bill);
+
+    assertThrows(IllegalArgumentException.class, () -> dumper.checkCustomer(customer, "name"));
   }
 }
 

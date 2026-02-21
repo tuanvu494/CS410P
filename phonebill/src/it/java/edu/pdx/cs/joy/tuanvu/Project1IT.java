@@ -1,6 +1,7 @@
 package edu.pdx.cs.joy.tuanvu;
 
 import edu.pdx.cs.joy.InvokeMainTestCase;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,20 +13,20 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.*;
 
-import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.CoreMatchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the functionality in the {@link Project4} main class.
+ * Tests the functionality in the {@link Project3} main class.
  */
 class Project1IT extends InvokeMainTestCase {
 
     /**
-     * Invokes the main method of {@link Project4} with the given arguments.
+     * Invokes the main method of {@link Project3} with the given arguments.
      */
    private MainMethodResult invokeMain(String... args) {
-      return invokeMain( Project4.class, args );
+      return invokeMain( Project3.class, args );
    }
 
     /**
@@ -111,8 +112,8 @@ class Project1IT extends InvokeMainTestCase {
   @Test
   void testPrintOption()
   {
-      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM", "-print");
-      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM");
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM", "-print");
+      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
       assertThat(result1.getTextWrittenToStandardOut(), containsString("Phone call from"));
       assertThat(result2.getTextWrittenToStandardOut(), containsString("Phone call from"));
   }
@@ -120,8 +121,8 @@ class Project1IT extends InvokeMainTestCase {
   @Test
   void mainCanRunWithManyPhoneCall()
   {
-      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM");
-      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM", "000-000-0000", "000-000-0000", "7/15/2026", "10:39", "AM", "06/2/2026", "1:03", "PM");
+      MainMethodResult result1 = invokeMain("name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+      MainMethodResult result2 = invokeMain("-print", "name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
       assertEquals("", result1.getTextWrittenToStandardError());
       assertThat(result2.getTextWrittenToStandardOut(), containsString("Phone call from"));
   }
@@ -238,31 +239,15 @@ class Project1IT extends InvokeMainTestCase {
 
         String customer = "Test Phone Bill";
         PhoneBill bill = new PhoneBill(customer);
-        PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+        PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
         bill.addPhoneCall(test);
 
         JDBCDumper dumper = new JDBCDumper(connection);
         dumper.dump(bill);
 
         MainMethodResult result1 = invokeMain("-dbFile", "jdbc:h2:mem:phonebill_test");
-        assertThat(result1.getTextWrittenToStandardOut(), containsString("Customer's name: "));
         assertThat(result1.getTextWrittenToStandardOut(), containsString(customer));
-        assertThat(result1.getTextWrittenToStandardOut(), containsString("List of call made by the customer:"));
-
-        Path file_success = tempDir.toPath().resolve("success.txt");
-        String data_success = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM";
-        Files.writeString(file_success, data_success);
-
-        assertTrue(Files.exists(file_success));
-
-        String out1 = readFile(file_success);
-        assertThat(out1, containsString("name"));
-        assertThat(out1, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM"));
-
-        MainMethodResult result2 = invokeMain("-dbFile", file_success.toString());
-        assertThat(result2.getTextWrittenToStandardOut(), containsString("Customer's name: "));
-        assertThat(result2.getTextWrittenToStandardOut(), containsString("name"));
-        assertThat(result2.getTextWrittenToStandardOut(), containsString("List of call made by the customer:"));
+        assertThat(result1.getTextWrittenToStandardOut(), containsString("000-000-0000  000-000-0000  6/2/2026 1:03 PM 7/15/2026 10:39 AM"));
 
         if (connection != null && !connection.isClosed()) {
             connection.close();
@@ -280,9 +265,39 @@ class Project1IT extends InvokeMainTestCase {
         PhoneBillDAO.createPhoneCallTable(connection);
 
         MainMethodResult result1 = invokeMain("-dbFile", "jdbc:h2:mem:phonebill_test", "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
-        assertThat(result1.getTextWrittenToStandardOut(), containsString("Customer's name: "));
         //assertThat(result1.getTextWrittenToStandardOut(), containsString("test1"));
-        assertThat(result1.getTextWrittenToStandardOut(), containsString("List of call made by the customer:"));
+        assertThat(result1.getTextWrittenToStandardOut(), containsString("000-000-0000  000-000-0000  6/2/2026 1:03 PM 7/15/2026 10:39 AM"));
     }
 
+    @Test
+    void canDumpMorePhoneCallInAnAlreadyExistTextFile(@TempDir File tempDir) throws IOException {
+        Path test = tempDir.toPath().resolve("success.txt");
+        String data = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM";
+        Files.writeString(test, data);
+
+        assertTrue(Files.exists(test));
+
+        String out1 = readFile(test);
+        assertThat(out1, containsString("name"));
+        assertThat(out1, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM"));
+
+        MainMethodResult result = invokeMain("-textFile", test.toString(), "name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("Customer name does not match the customer name in text file")));
+    }
+
+    @Test
+    void canThrowExceptionWhenDumpingMorePhoneCallInAnAlreadyExistTextFile(@TempDir File tempDir) throws IOException {
+        Path test = tempDir.toPath().resolve("success.txt");
+        String data = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM";
+        Files.writeString(test, data);
+
+        assertTrue(Files.exists(test));
+
+        String out1 = readFile(test);
+        assertThat(out1, containsString("name"));
+        assertThat(out1, containsString("000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM"));
+
+        MainMethodResult result1 = invokeMain("-textFile", test.toString(), "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        assertThat(result1.getTextWrittenToStandardError(), containsString("Customer name does not match the customer name in text file"));
+    }
 }

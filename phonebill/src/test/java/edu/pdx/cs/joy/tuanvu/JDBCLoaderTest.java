@@ -40,7 +40,7 @@ public class JDBCLoaderTest {
 
         String customer = "Test Phone Bill";
         PhoneBill bill = new PhoneBill(customer);
-        PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM");
+        PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
         bill.addPhoneCall(test);
 
         JDBCDumper dumper = new JDBCDumper(connection);

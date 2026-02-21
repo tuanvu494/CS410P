@@ -3,10 +3,7 @@ package edu.pdx.cs.joy.tuanvu;
 import edu.pdx.cs.joy.AbstractPhoneBill;
 
 import javax.swing.*;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 /**
  * This class record how many call a customer has made and to charge the bill
@@ -55,7 +52,7 @@ public class PhoneBill extends AbstractPhoneBill<PhoneCall> {
   public void addPhoneCall(PhoneCall call) {
     //throw new UnsupportedOperationException("This method is not implemented yet");
     calllist.add(call);
-    Collections.sort(calllist);
+    calllist.sort(Comparator.comparing(PhoneCall::getStartAsLocalDateTime).thenComparing(PhoneCall::getCaller));
   }
 
   /**
