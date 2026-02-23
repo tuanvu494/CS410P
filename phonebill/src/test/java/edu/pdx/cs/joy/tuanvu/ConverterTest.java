@@ -67,4 +67,10 @@ public class ConverterTest {
         List<PhoneCall> calls = new ArrayList<>(buffer);
         assertThat(calls.getFirst(), equalTo(calls.getFirst()));
     }
+
+    @Test
+    void canInvokeConverterMain() {
+        String[] arguments = {"test_value"};
+        Converter.main(arguments);
+    }
 }

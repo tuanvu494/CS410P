@@ -30,6 +30,7 @@ public class Converter {
     public static void main(String[] args) {
         if(args.length < 2) {
             System.err.println("java-cp target/phonebill-1.0.0.jar edu.pdx.cs.joy.<login-id>.Converter args (in this order: textFile dbFile)");
+            return;
         }
 
         try (Connection connection = H2DatabaseHelper.createFileBasedConnection(new File(args[1]))) {

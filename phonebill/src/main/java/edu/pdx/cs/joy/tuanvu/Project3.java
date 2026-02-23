@@ -423,7 +423,7 @@ public class Project3 {
             }
             closeStream(pretty);
         }
-
+/*
         if (dbMode && printer) {
             try (Connection connection = DriverManager.getConnection(url)){
                 PhoneBillDAO.createCustomerTable(connection);
@@ -440,7 +440,7 @@ public class Project3 {
             } catch (SQLException e) {
                 System.err.println("It is a null connection. Then it is not your fault");
             }
-        }
+        } */
     }
     else {
       System.err.println("Missing phone bill information");
