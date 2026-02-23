@@ -154,4 +154,57 @@ public class TextParser implements PhoneBillParser<PhoneBill> {
       throw new ParserException("While parsing phone bill text", e);
     }
   }
+
+  public PhoneBill resortingFile(BufferedReader reader, String customer_name) {
+    PhoneBill bill = new PhoneBill(customer_name);
+    String phoneString;
+    String caller = "";
+    String callee = "";
+    String startDate = "";
+    String startTime = "";
+    String startPeriod = "";
+    String endDate = "";
+    String endTime = "";
+    String endPeriod = "";
+
+    while(true) {
+        try {
+            if ((phoneString = reader.readLine()) == null) break;
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to read phone call" + e.getMessage());
+        }
+        String[] phone_args = phoneString.split(" ");
+        for (int i = 0; i < phone_args.length; i++) {
+          switch (i) {
+            case 0:
+              caller = phone_args[i];
+              break;
+            case 1:
+              callee = phone_args[i];
+              break;
+            case 2:
+              startDate = phone_args[i];
+              break;
+            case 3:
+              startTime = phone_args[i];
+              break;
+            case 4:
+              startPeriod = phone_args[i];
+              break;
+            case 5:
+              endDate = phone_args[i];
+              break;
+            case 6:
+              endTime = phone_args[i];
+              break;
+            case 7:
+              endPeriod = phone_args[i];
+              break;
+          }
+        }
+        PhoneCall call = new PhoneCall(caller, callee, startDate + " " + startTime + " " + startPeriod, endDate + " " + endTime + " " + endPeriod);
+        bill.addPhoneCall(call);
+    }
+    return bill;
+  }
 }

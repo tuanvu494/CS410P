@@ -111,7 +111,8 @@ public class PhoneCallTest {
 
   @Test
   void throwExceptionWhenStartIsAfterEnd() {
-      assertThrows(IllegalArgumentException.class, () -> new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM"));
+      IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new PhoneCall("some", "one", "7/15/2026 10:39 AM", "06/2/2026 1:03 PM"));
+      assertThat(e.getMessage(), containsString("Invalid argument. Start time cannot be after end time"));
   }
 
   @Test

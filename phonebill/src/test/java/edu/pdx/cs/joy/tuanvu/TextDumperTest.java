@@ -44,17 +44,5 @@ public class TextDumperTest {
     PhoneBill read = parser.parse();
     assertThat(read.getCustomer(), equalTo(customer));
   }
-
-  @Test
-  void canThrowExceptionWhenNameDiffer(@TempDir File tempDir) throws IOException {
-    String customer = "Test Phone Bill";
-    PhoneBill bill = new PhoneBill(customer);
-
-    File textFile = new File(tempDir, "apptbook.txt");
-    TextDumper dumper = new TextDumper(new FileWriter(textFile));
-    dumper.dump(bill);
-
-    assertThrows(IllegalArgumentException.class, () -> dumper.checkCustomer(customer, "name"));
-  }
 }
 

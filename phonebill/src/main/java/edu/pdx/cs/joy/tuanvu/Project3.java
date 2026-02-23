@@ -4,10 +4,7 @@ import com.google.common.annotations.VisibleForTesting;
 import edu.pdx.cs.joy.ParserException;
 
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -117,15 +114,18 @@ public class Project3 {
     int curr = 0; // current position of parser
     boolean textFileMode = false; // check if there is a text file to parse or dump
     boolean printer = false; // check if there is a file to write to
+    boolean pretty_print = false; // check if it is needed to pretty print
     File new_file = null; // the new file in case the file does not exist or when dumping on the same file
     boolean prettyFileMode = false; // check if there is a file to pretty dump
     PrettyPrinter prettyPrinter = null; // For pretty printing
     BufferedWriter pretty = null; // also for pretty printing
     boolean dbMode = false; // check if there is a database file
     String url = "";
+    boolean file_fail = false;
 
     // Refer to one of Dave's classes so that we can be sure it is on the classpath
     if (args.length > 0) {
+        outer:
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("-README") || args[i].equals("-print") || args[i].equals("-textFile") || args[i].equals("-pretty") || args[i].equals("-dbFile")){
                 switch (args[i]) {
@@ -171,18 +171,17 @@ public class Project3 {
             if (textFileMode && !printer)
             {
                 try {
+                    Path file = Paths.get(args[i]);
+                    textFile_reader = Files.newBufferedReader(file);
+                    TextParser parser = new TextParser(textFile_reader);
                     if (i + 1 < args.length) {
                         new_file = new File(args[i]);
-                        Path file = Paths.get(args[i]);
-                        textFile_reader = Files.newBufferedReader(file);
                         textFile_customer_name = textFile_reader.readLine();
+                        customer = parser.resortingFile(textFile_reader, textFile_customer_name);
                         textFile_writer = Files.newBufferedWriter(file);
                         printer = true;
                         continue;
                     }
-                    Path file = Paths.get(args[i]);
-                    textFile_reader = Files.newBufferedReader(file);
-                    TextParser parser = new TextParser(textFile_reader);
                     customer = parser.parse();
                     System.out.println("Data in file are parsed");
                     TextDumper dumper = new TextDumper(new OutputStreamWriter(System.out));
@@ -208,23 +207,23 @@ public class Project3 {
                 return;
             }
 
-            if (prettyFileMode && !printer) {
+            if (prettyFileMode && !pretty_print) {
                 try {
                     if (args[i].equals("-")) {
                         pretty = new BufferedWriter(new OutputStreamWriter(System.out));
                         prettyPrinter = new PrettyPrinter(pretty);
-                        printer = true;
+                        pretty_print = true;
                         continue;
                     }
                     Path file = Paths.get(args[i]);
                     pretty = Files.newBufferedWriter(file);
                     prettyPrinter = new PrettyPrinter(pretty);
-                    printer = true;
+                    pretty_print = true;
                     continue;
                 } catch (IOException e) {
                     System.err.println("File not found, creating file");
                     new_file = new File(args[i]);
-                    printer = true;
+                    pretty_print = true;
                     continue;
                 } catch (InvalidPathException e) {
                     System.err.println("Invalid Path: " + args[i]);
@@ -233,6 +232,10 @@ public class Project3 {
             }
 
             if(dbMode && !printer) {
+                if (i + 1 < args.length) {
+                    dbMode = false;
+                    continue;
+                }
                 try (Connection connection = DriverManager.getConnection(args[i])) {
                     url = args[i];
                     JDBCLoader parser = new JDBCLoader(connection);
@@ -241,31 +244,6 @@ public class Project3 {
                     dumper.dump(customer);
                     return;
                 } catch (SQLException e) {
-                    Path file = null;
-                    try {
-                        file = Paths.get(args[i]);
-                    } catch (Exception ex) {
-                        System.err.println(e.getMessage());
-                        return;
-                    }
-                    if (Files.exists(file)) {
-                        Converter converter = new Converter(file.toFile());
-                        Connection connection;
-                        try {
-                            connection = DriverManager.getConnection("jdbc:h2:mem:new");
-                            PhoneBillDAO.createCustomerTable(connection);
-                            PhoneBillDAO.createPhoneCallTable(connection);
-                            converter.convertToDBFile(connection);
-                            JDBCLoader parser = new JDBCLoader(connection);
-                            customer = parser.parse();
-                            TextDumper dumper = new TextDumper(new OutputStreamWriter(System.out));
-                            dumper.dump(customer);
-                            return;
-                        } catch (SQLException ex) {
-                            System.err.println("Unable to create a db file. It is not your fault");
-                            return;
-                        }
-                    }
                     System.err.println("Unable to access database file. File may not exist");
                     return;
                 } catch (RuntimeException e) {
@@ -280,7 +258,23 @@ public class Project3 {
 
             if (customer_name.isEmpty()) {
                 customer_name = args[i];
-                customer = new PhoneBill(customer_name);
+                if(textFileMode && !textFile_customer_name.equals(customer_name) && !textFile_customer_name.isEmpty()) {
+                    System.err.println("Invalid argument. Given customer's name does not match customer's name within specify text file");
+                    TextDumper dumper = new TextDumper(textFile_writer);
+                    dumper.dump(customer);
+                    if(prettyPrinter != null) {
+                        prettyPrinter.dump(customer);
+                    }
+                    return;
+                }
+                if (customer == null) {
+                    try {
+                        customer = new PhoneBill(customer_name);
+                    } catch (RuntimeException e) {
+                        System.err.println(e.getMessage());
+                        return;
+                    }
+                }
                 continue;
             }
 
@@ -289,24 +283,24 @@ public class Project3 {
                     if (isValidNumberFormat(args[i])) {
                         caller_number = args[i];
                     } else {
-                        try {
-                            throw new RuntimeException("Invalid number format for caller");
-                        } catch (RuntimeException e) {
-                            System.err.println(e.getMessage() + ". format: ###-###-####");
-                            return;
+                        System.err.println("Invalid number format for caller. format: ###-###-####");
+                        if(textFileMode || prettyFileMode) {
+                            file_fail = true;
+                            break outer;
                         }
+                        return;
                     }
                     break;
                 case 1:
                     if (isValidNumberFormat(args[i])) {
                         callee_number = args[i];
                     } else {
-                        try {
-                            throw new RuntimeException("Invalid number format for callee");
-                        } catch (RuntimeException e) {
-                            System.err.println(e.getMessage() + ". format: ###-###-####");
-                            return;
+                        System.err.println("Invalid number format for callee. format: ###-###-####");
+                        if(textFileMode || prettyFileMode) {
+                            file_fail = true;
+                            break outer;
                         }
+                        return;
                     }
                     break;
                 case 2:
@@ -318,12 +312,12 @@ public class Project3 {
                 case 4:
                     start_time.append(" ").append(args[i]);
                     if (!isValidDateAndTime(start_time.toString())) {
-                        try {
-                            throw new RuntimeException("Invalid date and time format for start time");
-                        } catch (RuntimeException e) {
-                            System.err.println(e.getMessage() + ". format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
-                            return;
+                        System.err.println("Invalid date and time format for start time. format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
+                        if(textFileMode || prettyFileMode) {
+                            file_fail = true;
+                            break outer;
                         }
+                        return;
                     }
                     break;
                 case 5:
@@ -335,12 +329,12 @@ public class Project3 {
                 case 7:
                     end_time.append(" ").append(args[i]);
                     if (!isValidDateAndTime(end_time.toString())) {
-                        try {
-                            throw new RuntimeException("Invalid date and time format for end time");
-                        } catch (RuntimeException e) {
-                            System.err.println(e.getMessage() + ". format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
-                            return;
+                        System.err.println("Invalid date and time format for end time. format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
+                        if(textFileMode || prettyFileMode) {
+                            file_fail = true;
+                            break outer;
                         }
+                        return;
                     }
                     break;
             }
@@ -354,6 +348,19 @@ public class Project3 {
                     return;
                 }
                 customer.addPhoneCall(call);
+            }
+        }
+
+        if(file_fail) {
+            if (customer == null) {
+                return;
+            } else {
+                TextDumper dumper = new TextDumper(textFile_writer);
+                dumper.dump(customer);
+                if(prettyPrinter != null) {
+                    prettyPrinter.dump(customer);
+                }
+                return;
             }
         }
 
@@ -375,13 +382,12 @@ public class Project3 {
             if (textFile_reader != null) {
                 try {
                     TextDumper dumper = new TextDumper(textFile_writer);
-                    dumper.checkCustomer(textFile_customer_name, customer_name);
                     dumper.dump(Objects.requireNonNull(customer));
+                    if (pretty_print) {
+                        prettyPrinter.dump(Objects.requireNonNull(customer));
+                    }
                     closeStream(textFile_reader);
                     closeStream(textFile_writer);
-                } catch (IOException e) {
-                    System.err.println("Unable to create text file dumper: " + e.getMessage());
-                    return;
                 } catch (IllegalArgumentException e) {
                     System.err.println(e.getMessage());
                     return;
@@ -400,7 +406,7 @@ public class Project3 {
             }
         }
 
-        if (prettyFileMode && printer) {
+        if (prettyFileMode && pretty_print) {
             if(prettyPrinter == null) {
                 try (FileWriter wr = new FileWriter(Objects.requireNonNull(new_file))){
                     prettyPrinter = new PrettyPrinter(wr);

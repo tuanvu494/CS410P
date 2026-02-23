@@ -12,7 +12,6 @@ import java.util.List;
  */
 public class TextDumper implements PhoneBillDumper<PhoneBill>{
   private final Writer writer;
-  private boolean appending = false;
 
   public TextDumper(Writer writer) {
     this.writer = writer;
@@ -25,22 +24,13 @@ public class TextDumper implements PhoneBillDumper<PhoneBill>{
     try (
       PrintWriter pw = new PrintWriter(this.writer)
     ) {
-        if (!appending) {
-            pw.println(bill.getCustomer());
-        }
+        pw.println(bill.getCustomer());
         for (PhoneCall phoneCall : calls) {
             pw.println(phoneCall.returnFormatedAll());
         }
 
       pw.flush();
     }
-  }
-
-  public void checkCustomer(String textFileName, String cmdName) throws IOException {
-      if (!textFileName.equals(cmdName)) {
-        throw new IllegalArgumentException("Customer name does not match the customer name in text file");
-      }
-    appending = true;
   }
 }
 

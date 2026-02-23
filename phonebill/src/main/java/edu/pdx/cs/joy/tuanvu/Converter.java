@@ -1,21 +1,17 @@
 package edu.pdx.cs.joy.tuanvu;
 
 import edu.pdx.cs.joy.ParserException;
+import edu.pdx.cs.joy.jdbc.H2DatabaseHelper;
 
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
+import java.sql.SQLException;
 
 public class Converter {
-    private final File text_file;
-
-    public Converter(File text_file) {
-        this.text_file = text_file;
-    }
-
-    public void convertToDBFile(Connection connection) {
+    public static void convertToDBFile(Connection connection, File text_file) {
         PhoneBill bill;
         JDBCDumper dumper = new JDBCDumper(connection);
 
@@ -29,5 +25,17 @@ public class Converter {
         }
 
         dumper.dump(bill);
+    }
+
+    public static void main(String[] args) {
+        if(args.length < 2) {
+            System.err.println("java-cp target/phonebill-1.0.0.jar edu.pdx.cs.joy.<login-id>.Converter args (in this order: textFile dbFile)");
+        }
+
+        try (Connection connection = H2DatabaseHelper.createFileBasedConnection(new File(args[1]))) {
+            convertToDBFile(connection, new File(args[0]));
+        } catch (SQLException e) {
+            System.err.println("Unable to create a connection to the data base");
+        }
     }
 }

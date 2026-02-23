@@ -26,8 +26,12 @@ public class PrettyPrinter implements PhoneBillDumper<PhoneBill> {
       pw.println("List of call made by the customer:");
       for (PhoneCall phoneCall : calls) {
         long duration = phoneCall.getDurationInMinutes();
+        String hardStart = phoneCall.getBeginTimeString();
+        String hardEnd = phoneCall.getEndTimeString();
+        String normal_start = hardStart.replace(' ', ' ');
+        String normal_end = hardEnd.replace(' ', ' ');
         pw.println("Phone call made by the number " + phoneCall.getCaller() + " to number " + phoneCall.getCallee()
-                + " from " + phoneCall.getBeginTimeString() + " to " + phoneCall.getEndTimeString()
+                + " from " + normal_start + " to " + normal_end
                 + " in " + duration + " minutes");
       }
 

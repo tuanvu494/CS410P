@@ -73,7 +73,7 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
       }
 
       if (this.start.isAfter(this.end)) {
-        throw new IllegalArgumentException("End time can not be before start time");
+        throw new IllegalArgumentException("Invalid argument. Start time cannot be after end time");
       }
     }
   /**

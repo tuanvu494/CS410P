@@ -27,7 +27,7 @@ public class PrettyPrinterTest {
         assertThat(text, containsString(customer));
         assertThat(text, containsString("List of call made by the customer:"));
         assertThat(text, containsString("000-000-0000"));
-        assertThat(text, containsString("7/15/26, 10:39 AM"));
-        assertThat(text, containsString("6/2/26, 1:03 PM"));
+        assertThat(text, containsString("7/15/26, 10:39 AM"));
+        assertThat(text, containsString("6/2/26, 1:03 PM"));
     }
 }

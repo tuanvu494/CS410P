@@ -5,6 +5,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import static edu.pdx.cs.joy.tuanvu.Project3.isValidDateAndTime;
 import static edu.pdx.cs.joy.tuanvu.Project3.isValidNumberFormat;
@@ -115,5 +118,32 @@ public class TextParserTest {
     TextParser parser = new TextParser(new FileReader(textFile));
     ParserException e = assertThrows(ParserException.class, parser::parse);
     assertThat(e.getMessage(), containsString("Text file contain invalid date and time format for end time"));
+  }
+
+  @Test
+  void canGetNewSortPhoneList(@TempDir File tempDir) throws IOException {
+    File textFile = new File(tempDir, "test.txt");
+    textFile.deleteOnExit();
+    String data = "name\n000-000-0000 000-000-0000 06/2/2026 1:03 PM 7/15/2026 10:39 AM";
+    FileWriter fw = new FileWriter(textFile);
+    fw.write(data);
+    fw.write("\n000-000-0000 000-000-0000 07/2/2026 1:03 PM 8/15/2026 10:39 AM");
+    fw.flush();
+    fw.close();
+
+    PhoneBill bill;
+    try (BufferedReader reader = new BufferedReader(new FileReader(textFile))) {
+      TextParser parser = new TextParser(reader);
+      String name = reader.readLine();
+      bill = parser.resortingFile(reader, name);
+      bill.addPhoneCall(new PhoneCall("111-111-1111", "111-111-1111", "04/2/2026 1:03 PM", "5/15/2026 10:39 AM"));
+    }
+
+    Collection<PhoneCall> buffer = bill.getPhoneCalls();
+    List<PhoneCall> calls = new ArrayList<>(buffer);
+
+    assertThat(calls.getFirst().toString(), containsString("111-111-1111"));
+    assertThat(calls.get(1).toString(), containsString("6/2/26, 1:03 PM"));
+    assertThat(calls.get(2).toString(), containsString("7/2/26, 1:03 PM"));
   }
 }
