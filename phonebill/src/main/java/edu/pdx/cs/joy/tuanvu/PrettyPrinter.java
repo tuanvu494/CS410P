@@ -22,7 +22,7 @@ public class PrettyPrinter implements PhoneBillDumper<PhoneBill> {
     try (
             PrintWriter pw = new PrintWriter(this.writer)
     ) {
-      pw.println( "Customer's name: " + bill.getCustomer());
+      pw.println("Customer's name: " + bill.getCustomer());
       pw.println("List of call made by the customer:");
       for (PhoneCall phoneCall : calls) {
         long duration = phoneCall.getDurationInMinutes();

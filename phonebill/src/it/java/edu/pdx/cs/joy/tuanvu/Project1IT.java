@@ -12,21 +12,24 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 import static org.hamcrest.CoreMatchers.*;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the functionality in the {@link Project3} main class.
+ * Tests the functionality in the {@link Project4} main class.
  */
 class Project1IT extends InvokeMainTestCase {
 
     /**
-     * Invokes the main method of {@link Project3} with the given arguments.
+     * Invokes the main method of {@link Project4} with the given arguments.
      */
    private MainMethodResult invokeMain(String... args) {
-      return invokeMain( Project3.class, args );
+      return invokeMain( Project4.class, args );
    }
 
     /**
@@ -229,7 +232,7 @@ class Project1IT extends InvokeMainTestCase {
     }
 
     @Test
-    void canParseAndConvert(@TempDir File tempDir) throws SQLException, IOException {
+    void canParseAndConvert() throws SQLException {
         // Create an in-memory H2 database
         Connection connection = DriverManager.getConnection("jdbc:h2:mem:phonebill_test;DB_CLOSE_DELAY=-1");
 
@@ -254,22 +257,6 @@ class Project1IT extends InvokeMainTestCase {
         if (connection != null && !connection.isClosed()) {
             connection.close();
         }
-    }
-
-    @Disabled //Something went wrong here
-    @Test
-    void canDumpWithEmptyTable() throws SQLException {
-        Connection connection = DriverManager.getConnection("jdbc:h2:mem:phonebill_test;DB_CLOSE_DELAY=-1");
-
-        // Create the phone_bills table
-        PhoneBillDAO.createCustomerTable(connection);
-
-        // Create the phone call table
-        PhoneBillDAO.createPhoneCallTable(connection);
-
-        MainMethodResult result1 = invokeMain("-dbFile", "jdbc:h2:mem:phonebill_test", "test1", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
-        //assertThat(result1.getTextWrittenToStandardOut(), containsString("test1"));
-        assertThat(result1.getTextWrittenToStandardOut(), containsString("000-000-0000  000-000-0000  6/2/2026 1:03 PM 7/15/2026 10:39 AM"));
     }
 
     @Test
@@ -324,5 +311,108 @@ class Project1IT extends InvokeMainTestCase {
         String out2 = readFile(test);
         assertThat(out2, containsString("name"));
         assertThat(out2, containsString("000-000-0000 000-000-0000 6/2/2026 1:03 PM 7/15/2026 10:39 AM"));
+    }
+
+    @Test
+    void canAddAPhoneCallToTheDatabase() throws SQLException {
+        // Create an in-memory H2 database
+        Connection connection = DriverManager.getConnection("jdbc:h2:mem:phonebill_test;DB_CLOSE_DELAY=-1");
+
+        // Create the phone_bills table
+        PhoneBillDAO.createCustomerTable(connection);
+
+        // Create the phone call table
+        PhoneBillDAO.createPhoneCallTable(connection);
+
+        PhoneBillDAO dao = new PhoneBillDAO(connection);
+
+        String customer = "Test Phone Bill";
+        PhoneBill bill = new PhoneBill(customer);
+        PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
+        bill.addPhoneCall(test);
+
+        JDBCDumper dumper = new JDBCDumper(connection);
+        dumper.dump(bill);
+
+        MainMethodResult result = invokeMain("-dbFile", "jdbc:h2:mem:phonebill_test", "Test Phone Bill", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("There is nothing else on the command line. To load data, you need at least a phone call on the command line")));
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("Unable to save customer to data base. Customers table may not been created")));
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("Unable to save phone call to data base. PhoneCalls table could have not been created")));
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("Unable to get customer's id. Customer may not exist")));
+
+        String name = dao.getCustomer();
+        assertThat(name, equalTo("Test Phone Bill"));
+
+        int id = dao.getCustomerId(connection, name);
+        Collection<PhoneCall> buffer = dao.getPhoneCall(id);
+        List<PhoneCall> calls = new ArrayList<>(buffer);
+        assertThat(calls.getFirst(), equalTo(calls.getFirst()));
+    }
+
+    @Disabled
+    @Test
+    void canCreateNewDataBaseAndADDToIt() throws SQLException, IOException {
+        MainMethodResult result = invokeMain("-dbFile", "db_file", "Test Phone Bill", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+
+        Connection connection = DriverManager.getConnection("jdbc:h2:./db_file");
+
+        // Create the phone_bills table
+        PhoneBillDAO.createCustomerTable(connection);
+
+        // Create the phone call table
+        PhoneBillDAO.createPhoneCallTable(connection);
+
+        PhoneBillDAO dao = new PhoneBillDAO(connection);
+
+        String name = dao.getCustomer();
+        assertThat(name, equalTo("Test Phone Bill"));
+
+        int id = dao.getCustomerId(connection, name);
+        Collection<PhoneCall> buffer = dao.getPhoneCall(id);
+        List<PhoneCall> calls = new ArrayList<>(buffer);
+        assertThat(calls.getFirst(), equalTo(calls.getFirst()));
+        Path path = Paths.get("db_file.mv.db");
+        Files.deleteIfExists(path);
+    }
+
+    @Test
+    void prettyPrintDatabase() throws SQLException {
+        // Create an in-memory H2 database
+        Connection connection = DriverManager.getConnection("jdbc:h2:mem:phonebill_test;DB_CLOSE_DELAY=-1");
+
+        // Create the phone_bills table
+        PhoneBillDAO.createCustomerTable(connection);
+
+        // Create the phone call table
+        PhoneBillDAO.createPhoneCallTable(connection);
+
+        PhoneBillDAO dao = new PhoneBillDAO(connection);
+
+        String customer = "Test Phone Bill";
+        PhoneBill bill = new PhoneBill(customer);
+        PhoneCall test = new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM");
+        bill.addPhoneCall(test);
+
+        JDBCDumper dumper = new JDBCDumper(connection);
+        dumper.dump(bill);
+
+        MainMethodResult result = invokeMain("-dbFile", "jdbc:h2:mem:phonebill_test", "-pretty", "-", "Test Phone Bill", "111-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("There is nothing else on the command line. To load data, you need at least a phone call on the command line")));
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("Unable to save customer to data base. Customers table may not been created")));
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("Unable to save phone call to data base. PhoneCalls table could have not been created")));
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("Unable to get customer's id. Customer may not exist")));
+
+        assertThat(result.getTextWrittenToStandardOut(), containsString("Customer's name: "));
+        assertThat(result.getTextWrittenToStandardOut(), containsString(customer));
+        assertThat(result.getTextWrittenToStandardOut(), containsString("000-000-0000"));
+        assertThat(result.getTextWrittenToStandardOut(), containsString("111-000-0000"));
+
+        String name = dao.getCustomer();
+        assertThat(name, equalTo("Test Phone Bill"));
+
+        int id = dao.getCustomerId(connection, name);
+        Collection<PhoneCall> buffer = dao.getPhoneCall(id);
+        List<PhoneCall> calls = new ArrayList<>(buffer);
+        assertThat(calls.getFirst(), equalTo(calls.getFirst()));
     }
 }

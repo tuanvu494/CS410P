@@ -65,7 +65,7 @@ public class JDBCLoaderTest {
         JDBCLoader loader = new JDBCLoader(connection);
 
         RuntimeException e = assertThrows(RuntimeException.class, loader::parse);
-        assertThat(e.getMessage(), equalTo("Missing customer's name"));
+        assertThat(e.getMessage(), equalTo("No customer"));
 
         dao.saveCustomer(new PhoneBill("test"));
         RuntimeException ex = assertThrows(RuntimeException.class, loader::parse);

@@ -28,11 +28,11 @@ public class JDBCLoader implements PhoneBillParser<PhoneBill> {
         try {
             name = dao.getCustomer();
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException("Database is empty");
         }
 
         if (name == null || name.isEmpty()) {
-            throw new RuntimeException("Missing customer's name");
+            throw new RuntimeException("No customer");
         }
 
         bill = new PhoneBill(name);

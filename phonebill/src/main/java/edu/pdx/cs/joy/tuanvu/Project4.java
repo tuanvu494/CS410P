@@ -19,7 +19,7 @@ import java.util.logging.Logger;
 /**
  * The main class for the Phone Bill Project
  */
-public class Project3 {
+public class Project4 {
 
   /**
    * Check if the time format is correct
@@ -130,7 +130,7 @@ public class Project3 {
             if (args[i].equals("-README") || args[i].equals("-print") || args[i].equals("-textFile") || args[i].equals("-pretty") || args[i].equals("-dbFile")){
                 switch (args[i]) {
                     case "-README" -> {
-                        try (InputStream readme = Project3.class.getResourceAsStream("README.txt")) {
+                        try (InputStream readme = Project4.class.getResourceAsStream("README.txt")) {
                             if (readme != null) {
                                 readme_reader = new BufferedReader(new InputStreamReader(readme));
                                 while ((line = readme_reader.readLine()) != null) {
@@ -232,22 +232,26 @@ public class Project3 {
             }
 
             if(dbMode && !printer) {
-                if (i + 1 < args.length) {
-                    dbMode = false;
-                    continue;
-                }
-                try (Connection connection = DriverManager.getConnection(args[i])) {
+                if (!args[i].contains("jdbc:")) {
+                    url = "jdbc:h2:./" + args[1];
+                } else {
                     url = args[i];
+                }
+                try (Connection connection = DriverManager.getConnection(url)) {
                     JDBCLoader parser = new JDBCLoader(connection);
                     customer = parser.parse();
+                    if (i + 1 < args.length) {
+                        printer = true;
+                        continue;
+                    }
                     TextDumper dumper = new TextDumper(new OutputStreamWriter(System.out));
                     dumper.dump(customer);
                     return;
                 } catch (SQLException e) {
-                    System.err.println("Unable to access database file. File may not exist");
+                    System.err.println("Unable to connect to database. Connection could be null");
                     return;
                 } catch (RuntimeException e) {
-                    if(e.getMessage().equals("Missing customer's name")) {
+                    if(e.getMessage().equals("Database is empty") || e.getMessage().equals("No customer")) {
                         printer = true;
                         continue;
                     }
@@ -284,7 +288,7 @@ public class Project3 {
                         caller_number = args[i];
                     } else {
                         System.err.println("Invalid number format for caller. format: ###-###-####");
-                        if(textFileMode || prettyFileMode) {
+                        if(printer || pretty_print) {
                             file_fail = true;
                             break outer;
                         }
@@ -296,7 +300,7 @@ public class Project3 {
                         callee_number = args[i];
                     } else {
                         System.err.println("Invalid number format for callee. format: ###-###-####");
-                        if(textFileMode || prettyFileMode) {
+                        if(printer || pretty_print) {
                             file_fail = true;
                             break outer;
                         }
@@ -313,7 +317,7 @@ public class Project3 {
                     start_time.append(" ").append(args[i]);
                     if (!isValidDateAndTime(start_time.toString())) {
                         System.err.println("Invalid date and time format for start time. format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
-                        if(textFileMode || prettyFileMode) {
+                        if(printer || pretty_print) {
                             file_fail = true;
                             break outer;
                         }
@@ -330,7 +334,7 @@ public class Project3 {
                     end_time.append(" ").append(args[i]);
                     if (!isValidDateAndTime(end_time.toString())) {
                         System.err.println("Invalid date and time format for end time. format: MM/dd/yyyy hh:mm a or M/d/yyyy h:mm a");
-                        if(textFileMode || prettyFileMode) {
+                        if(printer || pretty_print) {
                             file_fail = true;
                             break outer;
                         }
@@ -355,6 +359,16 @@ public class Project3 {
             if (customer == null) {
                 return;
             } else {
+                if(dbMode) {
+                    try (Connection connection = DriverManager.getConnection(url)) {
+                        JDBCDumper dumper = new JDBCDumper(connection);
+                        dumper.dump(customer);
+                        return;
+                    } catch (SQLException e) {
+                        System.err.println("Failure to fail-safe");
+                        System.err.println(e.getMessage());
+                    }
+                }
                 TextDumper dumper = new TextDumper(textFile_writer);
                 dumper.dump(customer);
                 if(prettyPrinter != null) {
@@ -423,15 +437,20 @@ public class Project3 {
             }
             closeStream(pretty);
         }
-/*
+
         if (dbMode && printer) {
             try (Connection connection = DriverManager.getConnection(url)){
                 PhoneBillDAO.createCustomerTable(connection);
                 PhoneBillDAO.createPhoneCallTable(connection);
                 JDBCDumper dumper = new JDBCDumper(connection);
                 dumper.dump(Objects.requireNonNull(customer));
-                TextDumper textDumper = new TextDumper(new OutputStreamWriter(System.out));
-                textDumper.dump(customer);
+                if (prettyPrinter == null) {
+                    TextDumper textDumper = new TextDumper(new OutputStreamWriter(System.out));
+                    textDumper.dump(customer);
+                } else {
+                    prettyPrinter.dump(customer);
+                    closeStream(pretty);
+                }
             } catch (NullPointerException e) {
                 System.err.println("There is nothing else on the command line. To load data, you need at least a phone call on the command line");
                 System.err.println("It could also because of a null connection. Then it is not your fault");
@@ -440,7 +459,7 @@ public class Project3 {
             } catch (SQLException e) {
                 System.err.println("It is a null connection. Then it is not your fault");
             }
-        } */
+        }
     }
     else {
       System.err.println("Missing phone bill information");
