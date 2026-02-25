@@ -349,7 +349,6 @@ class Project1IT extends InvokeMainTestCase {
         assertThat(calls.getFirst(), equalTo(calls.getFirst()));
     }
 
-    @Disabled
     @Test
     void canCreateNewDataBaseAndADDToIt() throws SQLException, IOException {
         MainMethodResult result = invokeMain("-dbFile", "db_file", "Test Phone Bill", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
