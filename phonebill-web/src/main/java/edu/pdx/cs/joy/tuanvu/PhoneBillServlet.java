@@ -18,15 +18,18 @@ import java.util.Map;
  */
 public class PhoneBillServlet extends HttpServlet
 {
-    static final String WORD_PARAMETER = "word";
-    static final String DEFINITION_PARAMETER = "definition";
+    static final String CUSTOMER_PARAMETER = "customer";
+    static final String CALLER_NUMBER_PARAMETER = "callerNumber";
+    static final String CALLEE_NUMBER_PARAMETER = "calleeNumber";
+    static final String START_TIME_PARAMETER = "start";
+    static final String END_TIME_PARAMETER = "end";
 
-    private final Map<String, String> dictionary = new HashMap<>();
+    private final Map<String, PhoneBill> phoneBills = new HashMap<>();
 
     /**
      * Handles an HTTP GET request from a client by writing the definition of the
-     * word specified in the "word" HTTP parameter to the HTTP response.  If the
-     * "word" parameter is not specified, all of the entries in the dictionary
+     * customer specified in the "customerName" HTTP parameter to the HTTP response.  If the
+     * "customerName" parameter is not specified, all of the entries in the dictionary
      * are written to the HTTP response.
      */
     @Override
@@ -34,14 +37,20 @@ public class PhoneBillServlet extends HttpServlet
     {
         response.setContentType( "text/plain" );
 
-        String word = getParameter( WORD_PARAMETER, request );
-        if (word != null) {
-            log("GET " + word);
-            writeDefinition(word, response);
+        String customerName = getParameter(CUSTOMER_PARAMETER, request );
+        String startTime = getParameter(START_TIME_PARAMETER, request);
+        String endTime = getParameter(END_TIME_PARAMETER, request);
+
+        if (customerName != null) {
+            if (startTime == null && endTime == null) {
+                log("GET " + customerName);
+                writePhoneBillText(customerName, response);
+            } else {
+                throw new UnsupportedOperationException("nothing yet");
+            }
 
         } else {
-            log("GET all dictionary entries");
-            writeAllDictionaryEntries(response);
+            missingRequiredParameter(response, CUSTOMER_PARAMETER);
         }
     }
 
@@ -55,24 +64,44 @@ public class PhoneBillServlet extends HttpServlet
     {
         response.setContentType( "text/plain" );
 
-        String word = getParameter(WORD_PARAMETER, request );
-        if (word == null) {
-            missingRequiredParameter(response, WORD_PARAMETER);
+        String customerName = getParameter(CUSTOMER_PARAMETER, request);
+        if (customerName == null) {
+            missingRequiredParameter(response, CUSTOMER_PARAMETER);
             return;
         }
 
-        String definition = getParameter(DEFINITION_PARAMETER, request );
-        if ( definition == null) {
-            missingRequiredParameter( response, DEFINITION_PARAMETER );
+        String callerNumber = getParameter(CALLER_NUMBER_PARAMETER, request);
+        if ( callerNumber == null) {
+            missingRequiredParameter( response, CALLER_NUMBER_PARAMETER);
             return;
         }
 
-        log("POST " + word + " -> " + definition);
+        String calleeNumber = getParameter(CALLEE_NUMBER_PARAMETER, request);
+        if ( calleeNumber == null) {
+            missingRequiredParameter( response, CALLEE_NUMBER_PARAMETER);
+            return;
+        }
 
-        this.dictionary.put(word, definition);
+        String startTime = getParameter(START_TIME_PARAMETER, request);
+        if (startTime == null) {
+            missingRequiredParameter( response, START_TIME_PARAMETER);
+            return;
+        }
+
+        String endTime = getParameter(END_TIME_PARAMETER, request);
+        if (endTime == null) {
+            missingRequiredParameter( response, END_TIME_PARAMETER);
+            return;
+        }
+
+        log("POST " + customerName + " -> " + callerNumber);
+
+        PhoneBill phoneBill = this.phoneBills.computeIfAbsent(customerName, PhoneBill::new);
+        PhoneCall call = new PhoneCall(callerNumber, calleeNumber, startTime, endTime);
+        phoneBill.addPhoneCall(call);
 
         PrintWriter pw = response.getWriter();
-        pw.println(Messages.definedWordAs(word, definition));
+        pw.println(Messages.definedWordAs(customerName, callerNumber));
         pw.flush();
 
         response.setStatus( HttpServletResponse.SC_OK);
@@ -87,9 +116,9 @@ public class PhoneBillServlet extends HttpServlet
     protected void doDelete(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setContentType("text/plain");
 
-        log("DELETE all dictionary entries");
+        log("DELETE all PhoneBills");
 
-        this.dictionary.clear();
+        this.phoneBills.clear();
 
         PrintWriter pw = response.getWriter();
         pw.println(Messages.allDictionaryEntriesDeleted());
@@ -116,35 +145,20 @@ public class PhoneBillServlet extends HttpServlet
      *
      * The text of the message is formatted with {@link TextDumper}
      */
-    private void writeDefinition(String word, HttpServletResponse response) throws IOException {
-        String definition = this.dictionary.get(word);
+    private void writePhoneBillText(String customerName, HttpServletResponse response) throws IOException {
+        PhoneBill phoneBill = this.phoneBills.get(customerName);
 
-        if (definition == null) {
+        if (phoneBill == null) {
             response.setStatus(HttpServletResponse.SC_NOT_FOUND);
 
         } else {
             PrintWriter pw = response.getWriter();
 
-            Map<String, String> wordDefinition = Map.of(word, definition);
             TextDumper dumper = new TextDumper(pw);
-            dumper.dump(wordDefinition);
+            dumper.dump(phoneBill);
 
             response.setStatus(HttpServletResponse.SC_OK);
         }
-    }
-
-    /**
-     * Writes all of the dictionary entries to the HTTP response.
-     *
-     * The text of the message is formatted with {@link TextDumper}
-     */
-    private void writeAllDictionaryEntries(HttpServletResponse response ) throws IOException
-    {
-        PrintWriter pw = response.getWriter();
-        TextDumper dumper = new TextDumper(pw);
-        dumper.dump(dictionary);
-
-        response.setStatus( HttpServletResponse.SC_OK );
     }
 
     /**
@@ -155,7 +169,7 @@ public class PhoneBillServlet extends HttpServlet
      */
     private String getParameter(String name, HttpServletRequest request) {
       String value = request.getParameter(name);
-      if (value == null || "".equals(value)) {
+      if (value == null || value.isEmpty()) {
         return null;
 
       } else {
@@ -164,8 +178,8 @@ public class PhoneBillServlet extends HttpServlet
     }
 
     @VisibleForTesting
-    String getDefinition(String word) {
-        return this.dictionary.get(word);
+    PhoneBill getPhoneBill(String customerName) {
+        return this.phoneBills.get(customerName);
     }
 
     @Override

@@ -11,6 +11,7 @@ import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -18,20 +19,22 @@ import static org.mockito.Mockito.when;
 public class PhoneBillRestClientTest {
 
   @Test
-  void getAllDictionaryEntriesPerformsHttpGetWithNoParameters() throws ParserException, IOException {
-    Map<String, String> dictionary = Map.of("One", "1", "Two", "2");
+  void getPhoneBillPerformsHttpGetWithCustomerNameParameters() throws ParserException, IOException {
+    String customerName = "CUSTOMER NAME";
 
-    HttpRequestHelper http = mock(HttpRequestHelper.class);
-    when(http.get(eq(Map.of()))).thenReturn(dictionaryAsText(dictionary));
+      HttpRequestHelper http = mock(HttpRequestHelper.class);
+    when(http.get(eq(Map.of(PhoneBillServlet.CUSTOMER_PARAMETER, customerName)))).thenReturn(phoneBillAsText(new PhoneBill(customerName)));
 
     PhoneBillRestClient client = new PhoneBillRestClient(http);
 
-    assertThat(client.getAllDictionaryEntries(), equalTo(dictionary));
+    PhoneBill phoneBill = client.getPhoneBill(customerName);
+    assertThat(phoneBill, notNullValue());
+    assertThat(phoneBill.getCustomer(), equalTo(customerName));
   }
 
-  private Response dictionaryAsText(Map<String, String> dictionary) {
+  private Response phoneBillAsText(PhoneBill phoneBill) throws IOException {
     StringWriter writer = new StringWriter();
-    new TextDumper(writer).dump(dictionary);
+    new TextDumper(writer).dump(phoneBill);
 
     return new Response(writer.toString());
   }

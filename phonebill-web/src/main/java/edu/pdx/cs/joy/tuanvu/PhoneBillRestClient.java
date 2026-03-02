@@ -41,34 +41,27 @@ public class PhoneBillRestClient {
   }
 
   /**
-   * Returns all dictionary entries from the server
+   *
    */
-  public Map<String, String> getAllDictionaryEntries() throws IOException, ParserException {
-    Response response = http.get(Map.of());
-    throwExceptionIfNotOkayHttpStatus(response);
-
-    TextParser parser = new TextParser(new StringReader(response.getContent()));
-    return parser.parse();
-  }
-
-  /**
-   * Returns the definition for the given word
-   */
-  public String getDefinition(String word) throws IOException, ParserException {
-    Response response = http.get(Map.of(PhoneBillServlet.WORD_PARAMETER, word));
+  public PhoneBill getPhoneBill(String customerName) throws IOException, ParserException {
+    Response response = http.get(Map.of(PhoneBillServlet.CUSTOMER_PARAMETER, customerName));
     throwExceptionIfNotOkayHttpStatus(response);
     String content = response.getContent();
 
     TextParser parser = new TextParser(new StringReader(content));
-    return parser.parse().get(word);
+    return parser.parse();
   }
 
-    public void addDictionaryEntry(String word, String definition) throws IOException {
-      Response response = http.post(Map.of(PhoneBillServlet.WORD_PARAMETER, word, PhoneBillServlet.DEFINITION_PARAMETER, definition));
+    public void addPhoneCall(String customerName, PhoneCall phoneCall) throws IOException {
+      Response response = http.post(Map.of(PhoneBillServlet.CUSTOMER_PARAMETER, customerName,
+              PhoneBillServlet.CALLER_NUMBER_PARAMETER, phoneCall.getCaller(),
+              PhoneBillServlet.CALLEE_NUMBER_PARAMETER, phoneCall.getCallee(),
+              PhoneBillServlet.START_TIME_PARAMETER, phoneCall.getBeginTimeString(),
+              PhoneBillServlet.END_TIME_PARAMETER, phoneCall.getEndTimeString()));
       throwExceptionIfNotOkayHttpStatus(response);
     }
 
-  public void removeAllDictionaryEntries() throws IOException {
+  public void removeAllPhoneBill() throws IOException {
       Response response = http.delete(Map.of());
       throwExceptionIfNotOkayHttpStatus(response);
     }

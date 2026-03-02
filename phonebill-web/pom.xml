@@ -109,7 +109,7 @@
               <addClasspath>true</addClasspath>
               <classpathLayoutType>repository</classpathLayoutType>
               <classpathPrefix>file:///${localRepositoryWithEscapedSpaces}</classpathPrefix>
-              <mainClass>edu.pdx.cs.joy.tuanvu.Project4</mainClass>
+              <mainClass>edu.pdx.cs.joy.tuanvu.Project5</mainClass>
             </manifest>
           </archive>
         </configuration>

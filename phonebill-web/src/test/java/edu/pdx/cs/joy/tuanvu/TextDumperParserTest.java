@@ -3,27 +3,29 @@ package edu.pdx.cs.joy.tuanvu;
 import edu.pdx.cs.joy.ParserException;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
-import java.util.Collections;
 import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
 
 public class TextDumperParserTest {
 
   @Test
-  void emptyMapCanBeDumpedAndParsed() throws ParserException {
-    Map<String, String> map = Collections.emptyMap();
-    Map<String, String> read = dumpAndParse(map);
-    assertThat(read, equalTo(map));
+  void emptyPhoneBillCanBeDumpedAndParsed() throws ParserException, IOException {
+    String customerName = "Test Customer";
+    PhoneBill phoneBill = new PhoneBill(customerName);
+    PhoneBill read = dumpAndParse(phoneBill);
+    assertThat(read.getCustomer(), equalTo(customerName));
   }
 
-  private Map<String, String> dumpAndParse(Map<String, String> map) throws ParserException {
+  private PhoneBill dumpAndParse(PhoneBill bill) throws ParserException{
     StringWriter sw = new StringWriter();
     TextDumper dumper = new TextDumper(sw);
-    dumper.dump(map);
+    dumper.dump(bill);
 
     String text = sw.toString();
 
@@ -32,9 +34,20 @@ public class TextDumperParserTest {
   }
 
   @Test
-  void dumpedTextCanBeParsed() throws ParserException {
-    Map<String, String> map = Map.of("one", "1", "two", "2");
-    Map<String, String> read = dumpAndParse(map);
-    assertThat(read, equalTo(map));
+  void phoneBillWithOnePhoneCallCanBeDumpAndParse() throws ParserException, IOException {
+    String customerName = "Test Customer";
+    String callerNumber = "123-456-7890";
+    String calleeNumber = "000-000-0000";
+    String startTime = "06/2/2026 1:03 PM";
+    String endTime = "7/15/2026 10:39 AM";
+    PhoneBill phoneBill = new PhoneBill(customerName);
+    phoneBill.addPhoneCall(new PhoneCall(callerNumber, calleeNumber, startTime, endTime));
+
+    PhoneBill read = dumpAndParse(phoneBill);
+
+    assertThat(read.getCustomer(), equalTo(customerName));
+    assertThat(read.getPhoneCalls().size(), equalTo(1));
+    assertThat(read.getPhoneCalls().iterator().next().getCaller(), equalTo(callerNumber));
+    assertThat(read.getPhoneCalls().iterator().next().getCallee(), equalTo(calleeNumber));
   }
 }

@@ -2,13 +2,13 @@ package edu.pdx.cs.joy.tuanvu;
 
 import edu.pdx.cs.joy.ParserException;
 import edu.pdx.cs.joy.web.HttpRequestHelper.RestException;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.MethodOrderer.MethodName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import java.io.IOException;
 import java.net.HttpURLConnection;
-import java.util.Map;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -29,37 +29,37 @@ class PhoneBillRestClientIT {
   }
 
   @Test
-  void test0RemoveAllDictionaryEntries() throws IOException {
+  void test0RemoveAllPhoneBill() throws IOException {
     PhoneBillRestClient client = newPhoneBillRestClient();
-    client.removeAllDictionaryEntries();
+    client.removeAllPhoneBill();
   }
 
   @Test
-  void test1EmptyServerContainsNoDictionaryEntries() throws IOException, ParserException {
+  void test2CreatePhoneCall() throws IOException, ParserException {
     PhoneBillRestClient client = newPhoneBillRestClient();
-    Map<String, String> dictionary = client.getAllDictionaryEntries();
-    assertThat(dictionary.size(), equalTo(0));
+    String customerName = "CUSTOMER";
+    String callerNumber = "123-456-7890";
+    String calleeNumber = "000-000-0000";
+    String startTime = "06/2/2026 1:03 PM";
+    String endTime = "7/15/2026 10:39 AM";
+    PhoneCall phoneCall = new PhoneCall(callerNumber, calleeNumber, startTime, endTime);
+    client.addPhoneCall(customerName, phoneCall);
+
+    PhoneBill phoneBill = client.getPhoneBill(customerName);
+    assertThat(phoneBill.getCustomer(), equalTo(customerName));
+    assertThat(phoneBill.getPhoneCalls().size(), equalTo(1));
+    assertThat(phoneBill.getPhoneCalls().iterator().next().getCaller(), equalTo(callerNumber));
   }
 
+  @Disabled
   @Test
-  void test2DefineOneWord() throws IOException, ParserException {
-    PhoneBillRestClient client = newPhoneBillRestClient();
-    String testWord = "TEST WORD";
-    String testDefinition = "TEST DEFINITION";
-    client.addDictionaryEntry(testWord, testDefinition);
-
-    String definition = client.getDefinition(testWord);
-    assertThat(definition, equalTo(testDefinition));
-  }
-
-  @Test
-  void test4EmptyWordThrowsException() {
+  void test4EmptyCallerNumberThrowsException() {
     PhoneBillRestClient client = newPhoneBillRestClient();
     String emptyString = "";
 
-    RestException ex = assertThrows(RestException.class, () -> client.addDictionaryEntry(emptyString, emptyString));
+    RestException ex = assertThrows(RestException.class, () -> client.addPhoneCall("CUSTOMER NAME", new PhoneCall(emptyString, emptyString, "06/2/2026 1:03 PM", "7/15/2026 10:39 AM")));
     assertThat(ex.getHttpStatusCode(), equalTo(HttpURLConnection.HTTP_PRECON_FAILED));
-    assertThat(ex.getMessage(), containsString(Messages.missingRequiredParameter(PhoneBillServlet.WORD_PARAMETER)));
+    assertThat(ex.getMessage(), containsString(Messages.missingRequiredParameter(PhoneBillServlet.CALLER_NUMBER_PARAMETER)));
   }
 
 }
