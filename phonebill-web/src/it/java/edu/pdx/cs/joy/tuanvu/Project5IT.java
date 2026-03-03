@@ -53,10 +53,8 @@ class Project5IT extends InvokeMainTestCase {
         String customerName = "CUSTOMER";
         String callerNumber = "123-456-7890";
         String calleeNumber = "000-000-0000";
-        String startTime = "06/2/2026 1:03 PM";
-        String endTime = "7/15/2026 10:39 AM";
 
-        MainMethodResult result = invokeMain( Project5.class, HOSTNAME, PORT, customerName, callerNumber, calleeNumber, startTime, endTime);
+        MainMethodResult result = invokeMain( Project5.class, HOSTNAME, PORT, customerName, callerNumber, calleeNumber, "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
 
         assertThat(result.getTextWrittenToStandardError(), equalTo(""));
 
