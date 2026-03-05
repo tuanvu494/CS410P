@@ -32,6 +32,24 @@ public class PhoneBillRestClientTest {
     assertThat(phoneBill.getCustomer(), equalTo(customerName));
   }
 
+  @Test
+  void getPhoneBillFromStartToEnd() throws IOException, ParserException {
+    String customerName = "CUSTOMER NAME";
+    String startTime = "06/2/2026 1:03 PM";
+    String endTime = "7/15/2026 10:39 AM";
+
+    HttpRequestHelper http = mock(HttpRequestHelper.class);
+    when(http.get(eq(Map.of(PhoneBillServlet.CUSTOMER_PARAMETER, customerName,
+            PhoneBillServlet.START_TIME_PARAMETER, startTime,
+            PhoneBillServlet.END_TIME_PARAMETER, endTime)))).thenReturn(phoneBillAsText(new PhoneBill(customerName)));
+
+    PhoneBillRestClient client = new PhoneBillRestClient(http);
+
+    PhoneBill phoneBill = client.getPhoneBill(customerName, startTime, endTime);
+    assertThat(phoneBill, notNullValue());
+    assertThat(phoneBill.getCustomer(), equalTo(customerName));
+  }
+
   private Response phoneBillAsText(PhoneBill phoneBill) throws IOException {
     StringWriter writer = new StringWriter();
     new TextDumper(writer).dump(phoneBill);

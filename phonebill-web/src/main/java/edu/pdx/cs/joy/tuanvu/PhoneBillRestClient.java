@@ -8,6 +8,7 @@ import edu.pdx.cs.joy.web.HttpRequestHelper.RestException;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 import static java.net.HttpURLConnection.HTTP_OK;
@@ -40,8 +41,10 @@ public class PhoneBillRestClient {
     this.http = http;
   }
 
-  /**
-   *
+  /** get all the customer's PhoneBill
+   * @param customerName The name of the customer
+   * @throws IOException when the server is not on
+   * @throws ParserException when the parser fail to parse the content
    */
   public PhoneBill getPhoneBill(String customerName) throws IOException, ParserException {
     Response response = http.get(Map.of(PhoneBillServlet.CUSTOMER_PARAMETER, customerName));
@@ -52,12 +55,35 @@ public class PhoneBillRestClient {
     return parser.parse();
   }
 
+  /** get all the customer's PhoneBill
+   * @param customerName The name of the customer
+   * @param startTime the time to begin returning phone bills
+   * @param endTime the time to stop returning phone bills
+   * @throws IOException when the server is not on
+   * @throws ParserException when the parser fail to parse the content
+   */
+  public PhoneBill getPhoneBill(String customerName, String startTime, String endTime) throws IOException, ParserException {
+    Response response = http.get(Map.of(PhoneBillServlet.CUSTOMER_PARAMETER, customerName,
+            PhoneBillServlet.START_TIME_PARAMETER, startTime,
+            PhoneBillServlet.END_TIME_PARAMETER, endTime));
+
+    throwExceptionIfNotOkayHttpStatus(response);
+    String content = response.getContent();
+
+    TextParser parser = new TextParser(new StringReader(content));
+    return parser.parse();
+  }
+
     public void addPhoneCall(String customerName, PhoneCall phoneCall) throws IOException {
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
+      String startTime = phoneCall.getStartAsLocalDateTime().format(formatter);
+      String endTime = phoneCall.getEndAsLocalDateTime().format(formatter);
+
       Response response = http.post(Map.of(PhoneBillServlet.CUSTOMER_PARAMETER, customerName,
               PhoneBillServlet.CALLER_NUMBER_PARAMETER, phoneCall.getCaller(),
               PhoneBillServlet.CALLEE_NUMBER_PARAMETER, phoneCall.getCallee(),
-              PhoneBillServlet.START_TIME_PARAMETER, phoneCall.getBeginTimeString(),
-              PhoneBillServlet.END_TIME_PARAMETER, phoneCall.getEndTimeString()));
+              PhoneBillServlet.START_TIME_PARAMETER, startTime,
+              PhoneBillServlet.END_TIME_PARAMETER, endTime));
       throwExceptionIfNotOkayHttpStatus(response);
     }
 

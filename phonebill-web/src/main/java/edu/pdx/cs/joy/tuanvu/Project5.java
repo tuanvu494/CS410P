@@ -2,15 +2,15 @@ package edu.pdx.cs.joy.tuanvu;
 
 import com.google.common.annotations.VisibleForTesting;
 import edu.pdx.cs.joy.ParserException;
+import edu.pdx.cs.joy.web.HttpRequestHelper;
 
-import java.io.IOException;
-import java.io.PrintStream;
-import java.io.StringWriter;
+import java.io.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
-import java.util.Map;
+
+import static edu.pdx.cs.joy.tuanvu.TextParser.closeStream;
 
 /**
  * The main class that parses the command line and communicates with the
@@ -61,11 +61,53 @@ public class Project5 {
         String customerName = null;
         String callerNumber = null;
         String calleeNumber = null;
-        StringBuilder startTime = null;
-        StringBuilder endTime = null;
+        StringBuilder startTime = new StringBuilder();
+        StringBuilder endTime = new StringBuilder();
+        BufferedReader readme_reader = null;
+        boolean print = false;
+        boolean search = false;
+        int caseTimeNumber = 5;
+        String line;
+        int curr = 0;
+
+        if (args.length < 1) {
+            usage(MISSING_ARGS);
+            return;
+        }
 
         for (int i = 0; i < args.length; i++) {
-            switch (i) {
+            if (args[i].equals("-host") || args[i].equals("-port") || args[i].equals("-search") || args[i].equals("-print") || args[i].equals("-README")) {
+                switch (args[i]) {
+                    case "-README" -> {
+                        try (InputStream readme = Project5.class.getResourceAsStream("README.txt")) {
+                            if (readme != null) {
+                                readme_reader = new BufferedReader(new InputStreamReader(readme));
+                                while ((line = readme_reader.readLine()) != null) {
+                                    System.out.println(line);
+                                }
+                                return;
+                            }
+                        } catch (IOException e) {
+                            System.err.println("File not found");
+                        } finally {
+                            closeStream(readme_reader);
+                        }
+                    }
+                    case "-print" -> {
+                        print = true;
+                        continue;
+                    }
+                    case "-search" -> {
+                        search = true;
+                        continue;
+                    }
+                    default -> {
+                        continue;
+                    }
+                }
+            }
+
+            switch (curr) {
                 case 0:
                     hostName = args[i];
                     break;
@@ -74,6 +116,9 @@ public class Project5 {
                     break;
                 case 2:
                     customerName = args[i];
+                    if(search) {
+                        curr = caseTimeNumber - 1;
+                    }
                     break;
                 case 3:
                     if (isValidNumberFormat(args[i])) {
@@ -118,8 +163,9 @@ public class Project5 {
                     }
                     break;
                 default:
-                    error("Extra argument" + args[i]);
+                    error("Too many argument, this program does not support adding multiple phone call at the same time");
             }
+            curr++;
         }
 
         if (hostName == null) {
@@ -142,32 +188,46 @@ public class Project5 {
 
         PhoneBillRestClient client = new PhoneBillRestClient(hostName, port);
 
-        String message;
+        String message = "";
         try {
-            if (customerName == null) {
-                usage("Missing customer's name");
-                return;
+            if (search) {
+                if (customerName == null) {
+                    usage("Missing customer's name");
+                    return;
 
-            } else if (callerNumber == null) {
-                // Print Phone Bill
-                PhoneBill phoneBill = client.getPhoneBill(customerName);
-                StringWriter sw = new StringWriter();
-                PrettyPrinter pretty = new PrettyPrinter(sw);
-                pretty.dump(phoneBill);
-                message = sw.toString();
-
+                } else if (callerNumber == null) {
+                    // Print Phone Bill
+                    PhoneBill phoneBill = null;
+                    if (startTime.isEmpty() && endTime.isEmpty()) {
+                        phoneBill = client.getPhoneBill(customerName);
+                    } else {
+                        phoneBill = client.getPhoneBill(customerName, startTime.toString(), endTime.toString());
+                    }
+                    StringWriter sw = new StringWriter();
+                    PrettyPrinter pretty = new PrettyPrinter(sw);
+                    pretty.dump(phoneBill);
+                    if (sw.toString().contains("Phone call made by the number")) {
+                        message = sw.toString();
+                    } else {
+                        message = "No phone calls were found between " + startTime + " and " + endTime + " for customer " + customerName;
+                    }
+                }
             } else {
-                // Post the word/definition pair
-                client.addPhoneCall(customerName, new PhoneCall(callerNumber, calleeNumber, startTime.toString(), endTime.toString()));
-                message = Messages.definedWordAs(customerName, callerNumber);
+                PhoneCall phoneCall = new PhoneCall(callerNumber, calleeNumber, startTime.toString(), endTime.toString());
+                client.addPhoneCall(customerName, phoneCall);
+                message = phoneCall.toString();
             }
 
         } catch (IOException | ParserException ex ) {
             error("While contacting server: " + ex.getMessage());
             return;
+        } catch (HttpRequestHelper.RestException e) {
+            error(e.getMessage());
         }
 
-        System.out.println(message);
+        if (search || print) {
+            System.out.println(message);
+        }
     }
 
     private static void error( String message )
@@ -185,7 +245,7 @@ public class Project5 {
         PrintStream err = System.err;
         err.println("** " + message);
         err.println();
-        err.println("usage: java Project4 host port [customer's name] [caller's number] [callee's number] [start time for the phone call] [end time for the phone call]");
+        err.println("usage: java Project5 host port [customer's name] [caller's number] [callee's number] [start time for the phone call] [end time for the phone call]");
         err.println("  host                     Host of web server");
         err.println("  port                     Port of web server");
         err.println("  customer's name          name of the customer");

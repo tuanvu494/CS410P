@@ -3,6 +3,7 @@ package edu.pdx.cs.joy.tuanvu;
 import edu.pdx.cs.joy.InvokeMainTestCase;
 import edu.pdx.cs.joy.UncaughtExceptionInMain;
 import edu.pdx.cs.joy.web.HttpRequestHelper.RestException;
+import org.hamcrest.CoreMatchers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
@@ -10,7 +11,7 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.*;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.MethodOrderer.MethodName;
@@ -36,37 +37,42 @@ class Project5IT extends InvokeMainTestCase {
     }
 
     @Test
-    void test3UnknownCustomerThrowsAppointmentBookRestException() {
-        String customerName = "CUSTOMER";
-        try {
-            invokeMain(Project5.class, HOSTNAME, PORT, customerName);
-            fail("Expected a RestException to be thrown");
-
-        } catch (UncaughtExceptionInMain ex) {
-            RestException cause = (RestException) ex.getCause();
-            assertThat(cause.getHttpStatusCode(), equalTo(HttpURLConnection.HTTP_NOT_FOUND));
-        }
+    void testReadMe()
+    {
+        MainMethodResult result = invokeMain(Project5.class, "-README");
+        assertThat(result.getTextWrittenToStandardOut(), CoreMatchers.containsString("This is a README file!"));
     }
 
     @Test
-    void test4AddPhoneCall() {
-        String customerName = "CUSTOMER";
-        String callerNumber = "123-456-7890";
-        String calleeNumber = "000-000-0000";
+    void testPrintOption()
+    {
+        MainMethodResult result1 = invokeMain(Project5.class,HOSTNAME, PORT, "name", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM", "-print");
+        MainMethodResult result2 = invokeMain(Project5.class,HOSTNAME, PORT, "-print", "test", "000-000-0000", "000-000-0000", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        assertThat(result1.getTextWrittenToStandardOut(), CoreMatchers.containsString("Phone call from"));
+        assertThat(result2.getTextWrittenToStandardOut(), CoreMatchers.containsString("Phone call from"));
+    }
 
-        MainMethodResult result = invokeMain( Project5.class, HOSTNAME, PORT, customerName, callerNumber, calleeNumber, "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+    @Test
+    void testSearchWithOnlyCustomerName() throws IOException {
+        PhoneBillRestClient client = new PhoneBillRestClient(HOSTNAME, Integer.parseInt(PORT));
 
-        assertThat(result.getTextWrittenToStandardError(), equalTo(""));
+        client.addPhoneCall("Test", new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM"));
 
-        String out = result.getTextWrittenToStandardOut();
-        assertThat(out, out, containsString(Messages.definedWordAs(customerName, callerNumber)));
+        MainMethodResult result = invokeMain(Project5.class, HOSTNAME, PORT, "-search", "Test");
+        assertThat(result.getTextWrittenToStandardOut(), containsString("Test"));
+        assertThat(result.getTextWrittenToStandardOut(), containsString("6/2/26, 1:03 PM"));
+    }
 
-        result = invokeMain( Project5.class, HOSTNAME, PORT, customerName );
+    @Test
+    void testSearchWithStartAndEndTime() throws IOException {
+        PhoneBillRestClient client = new PhoneBillRestClient(HOSTNAME, Integer.parseInt(PORT));
 
-        assertThat(result.getTextWrittenToStandardError(), equalTo(""));
+        client.addPhoneCall("Test1", new PhoneCall("000-000-0000", "000-000-0000", "06/2/2026 1:03 PM", "7/15/2026 10:39 AM"));
+        client.addPhoneCall("Test1", new PhoneCall("000-000-0000", "000-000-0000", "08/2/2026 1:03 PM", "9/15/2026 10:39 AM"));
 
-        out = result.getTextWrittenToStandardOut();
-        assertThat(out, out, containsString(customerName));
-        assertThat(out, out, containsString(callerNumber));
+        MainMethodResult result = invokeMain(Project5.class, HOSTNAME, PORT, "-search", "Test1", "06/2/2026", "1:03", "PM", "7/15/2026", "10:39", "AM");
+        assertThat(result.getTextWrittenToStandardOut(), containsString("Test"));
+        assertThat(result.getTextWrittenToStandardOut(), containsString("6/2/26, 1:03 PM"));
+        assertThat(result.getTextWrittenToStandardError(), not(containsString("8/2/26, 1:03 PM")));
     }
 }

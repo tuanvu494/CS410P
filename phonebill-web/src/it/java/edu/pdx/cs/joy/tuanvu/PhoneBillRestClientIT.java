@@ -51,15 +51,21 @@ class PhoneBillRestClientIT {
     assertThat(phoneBill.getPhoneCalls().iterator().next().getCaller(), equalTo(callerNumber));
   }
 
-  @Disabled
   @Test
-  void test4EmptyCallerNumberThrowsException() {
+  void test3ReturnARangeOfPhoneCall() throws IOException, ParserException {
     PhoneBillRestClient client = newPhoneBillRestClient();
-    String emptyString = "";
+    String customerName = "test";
+    String callerNumber = "123-456-7890";
+    String calleeNumber = "000-000-0000";
+    String startTime = "06/2/2026 1:03 PM";
+    String endTime = "7/15/2026 10:39 AM";
+    PhoneCall phoneCall = new PhoneCall(callerNumber, calleeNumber, startTime, endTime);
+    client.addPhoneCall(customerName, phoneCall);
 
-    RestException ex = assertThrows(RestException.class, () -> client.addPhoneCall("CUSTOMER NAME", new PhoneCall(emptyString, emptyString, "06/2/2026 1:03 PM", "7/15/2026 10:39 AM")));
-    assertThat(ex.getHttpStatusCode(), equalTo(HttpURLConnection.HTTP_PRECON_FAILED));
-    assertThat(ex.getMessage(), containsString(Messages.missingRequiredParameter(PhoneBillServlet.CALLER_NUMBER_PARAMETER)));
+    PhoneBill phoneBill = client.getPhoneBill(customerName, startTime, endTime);
+    assertThat(phoneBill.getCustomer(), equalTo(customerName));
+    assertThat(phoneBill.getPhoneCalls().size(), equalTo(1));
+    assertThat(phoneBill.getPhoneCalls().iterator().next().getCaller(), equalTo(callerNumber));
   }
 
 }

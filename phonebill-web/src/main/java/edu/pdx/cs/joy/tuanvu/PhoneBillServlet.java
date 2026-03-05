@@ -24,7 +24,15 @@ public class PhoneBillServlet extends HttpServlet
     static final String START_TIME_PARAMETER = "start";
     static final String END_TIME_PARAMETER = "end";
 
-    private final Map<String, PhoneBill> phoneBills = new HashMap<>();
+    private final Map<String, PhoneBill> phoneBills;
+
+    public PhoneBillServlet() {
+        this(new HashMap<>());
+    }
+
+    PhoneBillServlet(Map<String, PhoneBill> phoneBills) {
+        this.phoneBills = phoneBills;
+    }
 
     /**
      * Handles an HTTP GET request from a client by writing the definition of the
@@ -43,10 +51,15 @@ public class PhoneBillServlet extends HttpServlet
 
         if (customerName != null) {
             if (startTime == null && endTime == null) {
-                log("GET " + customerName);
+                log("GET " + customerName + "'s phone bill");
                 writePhoneBillText(customerName, response);
+            } else if (startTime == null) {
+                missingRequiredParameter(response, START_TIME_PARAMETER);
+            } else if (endTime == null) {
+                missingRequiredParameter(response, END_TIME_PARAMETER);
             } else {
-                throw new UnsupportedOperationException("nothing yet");
+                log("GET " + customerName + "'s phone bill from " + startTime + " to " + endTime);
+                writePhoneBillText(customerName, response, startTime, endTime);
             }
 
         } else {
@@ -94,11 +107,12 @@ public class PhoneBillServlet extends HttpServlet
             return;
         }
 
-        log("POST " + customerName + " -> " + callerNumber);
-
         PhoneBill phoneBill = this.phoneBills.computeIfAbsent(customerName, PhoneBill::new);
         PhoneCall call = new PhoneCall(callerNumber, calleeNumber, startTime, endTime);
         phoneBill.addPhoneCall(call);
+        String hardCall = call.toString();
+        String normalCall = hardCall.replace(' ', ' ');
+        log("POST " + customerName + " -> " + normalCall);
 
         PrintWriter pw = response.getWriter();
         pw.println(Messages.definedWordAs(customerName, callerNumber));
@@ -141,7 +155,7 @@ public class PhoneBillServlet extends HttpServlet
     }
 
     /**
-     * Writes the definition of the given word to the HTTP response.
+     * Writes the phone bill from a customer to the HTTP response.
      *
      * The text of the message is formatted with {@link TextDumper}
      */
@@ -156,6 +170,27 @@ public class PhoneBillServlet extends HttpServlet
 
             TextDumper dumper = new TextDumper(pw);
             dumper.dump(phoneBill);
+
+            response.setStatus(HttpServletResponse.SC_OK);
+        }
+    }
+
+    /**
+     * Writes phone bills from a customer from start time to end time to the HTTP response.
+     *
+     * The text of the message is formatted with {@link TextDumper}
+     */
+    private void writePhoneBillText(String customerName, HttpServletResponse response, String startTime, String endTime) throws IOException {
+        PhoneBill phoneBill = this.phoneBills.get(customerName);
+
+        if (phoneBill == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+
+        } else {
+            PrintWriter pw = response.getWriter();
+
+            TextDumper dumper = new TextDumper(pw);
+            dumper.dumpBetween(phoneBill, startTime, endTime);
 
             response.setStatus(HttpServletResponse.SC_OK);
         }
