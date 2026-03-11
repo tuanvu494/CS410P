@@ -1,3 +1,6 @@
+import com.android.tools.r8.internal.io
+import org.gradle.kotlin.dsl.implementation
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -36,6 +39,7 @@ android {
 }
 
 dependencies {
+    implementation("io.github.davidwhitlock.joy:projects:3.0.4")
     implementation(libs.appcompat)
     implementation(libs.material)
     implementation(libs.activity)

@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Phone Bill</string>
+    <string name="create_phone_bill">Create Phone Bill</string>
+    <string name="enter_phone_call">Enter Phone Call</string>
+    <string name="display_phone_call">Display Phone Call</string>
+    <string name="search">Search</string>
+    <string name="write_to_textfile">Write to TextFile</string>
+    <string name="help">Help</string>
 </resources>
