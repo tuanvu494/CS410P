@@ -39,36 +39,21 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
         this.callee = callee;
 
         if(this.caller == null || this.caller.isEmpty())
-            try {
-                throw new RuntimeException("Require caller's number");
-            } catch (RuntimeException e)
-            {
-                System.err.println(e.getMessage());
-                return;
-            }
+            throw new RuntimeException("Require caller's number");
 
         if(this.callee == null || this.callee.isEmpty())
-            try {
-                throw new RuntimeException("Require callee's number");
-            } catch (RuntimeException e)
-            {
-                System.err.println(e.getMessage());
-            }
+            throw new RuntimeException("Require callee's number");
 
         try {
             this.start = LocalDateTime.parse(start, formatter);
         } catch (DateTimeParseException e) {
-            System.err.println("Unable to parse start time");
-            System.err.println("Start time is empty or not in the right format");
-            return;
+            throw new RuntimeException("Unable to parse start time. Start time is empty or not in right format\nformat: M/d/uuuu h:mm a");
         }
 
         try {
             this.end = LocalDateTime.parse(end, formatter);
         } catch (DateTimeParseException e) {
-            System.err.println("Unable to parse end time");
-            System.err.println("End time is empty or not in the right format");
-            return;
+            throw new RuntimeException("Unable to parse end time. End time is empty or not in right format\nformat: M/d/uuuu h:mm a");
         }
 
         if (this.start.isAfter(this.end)) {

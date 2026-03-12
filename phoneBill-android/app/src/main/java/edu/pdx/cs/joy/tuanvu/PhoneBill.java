@@ -25,13 +25,7 @@ public class PhoneBill extends AbstractPhoneBill<PhoneCall> {
     public PhoneBill(String customer) {
         this.customer = customer;
         if(this.customer == null || this.customer.isEmpty())
-            try
-            {
-                throw new RuntimeException("Require customer name");
-            } catch (RuntimeException e)
-            {
-                System.err.println(e.getMessage());
-            }
+            throw new RuntimeException("Require customer name");
     }
 
     /**

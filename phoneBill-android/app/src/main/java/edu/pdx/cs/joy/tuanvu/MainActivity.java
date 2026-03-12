@@ -28,4 +28,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(this, CreatePhoneBillActivity.class);
         startActivity(intent);
     }
+
+    public void help(View view) {
+    }
 }
