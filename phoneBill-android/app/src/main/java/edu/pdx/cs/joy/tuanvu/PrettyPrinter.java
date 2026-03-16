@@ -14,18 +14,6 @@ import java.util.Map;
 public class PrettyPrinter implements PhoneBillDumper<PhoneBill> {
     private final Writer writer;
 
-    @VisibleForTesting
-    static String formatWordCount(int count )
-    {
-        return String.format( "Dictionary on server contains %d words", count );
-    }
-
-    @VisibleForTesting
-    static String formatDictionaryEntry(String word, String definition )
-    {
-        return String.format("  %s -> %s", word, definition);
-    }
-
 
     public PrettyPrinter(Writer writer) {
         this.writer = writer;

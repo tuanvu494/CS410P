@@ -19,7 +19,7 @@ public class PhoneCall extends AbstractPhoneCall implements Comparable<PhoneCall
     private String callee; //The callee's number
     private LocalDateTime start; //Time that the call begin
     private LocalDateTime end; //Time that the call end
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
+    private final transient DateTimeFormatter formatter = DateTimeFormatter.ofPattern("M/d/uuuu h:mm a");
 
     /**
      * PhoneCall's parameter constructor

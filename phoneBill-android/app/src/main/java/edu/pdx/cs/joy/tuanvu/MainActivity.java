@@ -30,5 +30,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void help(View view) {
+        Intent intent = new Intent(this, HelpActivity.class);
+        startActivity(intent);
+    }
+
+    public void addPhoneCall(View view) {
+        Intent intent = new Intent(this, EnterPhoneCallActivity.class);
+        startActivity(intent);
+    }
+
+    public void search(View view) {
+        Intent intent = new Intent(this, SearchActivity.class);
+        startActivity(intent);
+    }
+
+    public void toTextFile(View view) {
+        Intent intent = new Intent(this, TextFileActivity.class);
+        startActivity(intent);
     }
 }

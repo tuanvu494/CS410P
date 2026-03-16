@@ -1,5 +1,6 @@
 package edu.pdx.cs.joy.tuanvu;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
@@ -10,6 +11,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 
 public class CreatePhoneBillActivity extends AppCompatActivity {
 
@@ -25,7 +31,7 @@ public class CreatePhoneBillActivity extends AppCompatActivity {
         });
     }
 
-    private static boolean isNotValidNumberFormat(String number)
+    public static boolean isNotValidNumberFormat(String number)
     {
         return !number.matches("\\d{3}-\\d{3}-\\d{4}");
     }
@@ -34,7 +40,7 @@ public class CreatePhoneBillActivity extends AppCompatActivity {
         finish();
     }
 
-    public void addPhoneBill(View view) {
+    public void addPhoneCall(View view) {
         PhoneBill bill;
 
         EditText customerOperand = findViewById(R.id.customer);
@@ -73,5 +79,24 @@ public class CreatePhoneBillActivity extends AppCompatActivity {
         }
 
         Toast.makeText(this, "Successfully added phone bill", Toast.LENGTH_SHORT).show();
+        try {
+            writePhoneBillToStorage(bill);
+        } catch (IOException e) {
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+
+        Intent intent = new Intent(this, DisplayPhoneCallActivity.class);
+        intent.putExtra("phoneBill", bill);
+        startActivity(intent);
+        finish();
+    }
+
+    private void writePhoneBillToStorage(PhoneBill bill) throws IOException {
+        String file_name = "phoneBill_" + bill.getCustomer() + ".txt";
+        File phoneBillFile = new File(this.getDataDir(), file_name);
+        try (PrintWriter pw = new PrintWriter(new FileWriter(phoneBillFile), true)) {
+            TextDumper dumper = new TextDumper(pw);
+            dumper.dump(bill);
+        }
     }
 }

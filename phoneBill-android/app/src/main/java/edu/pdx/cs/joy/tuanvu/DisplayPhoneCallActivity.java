@@ -1,6 +1,8 @@
 package edu.pdx.cs.joy.tuanvu;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -9,6 +11,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public class DisplayPhoneCallActivity extends AppCompatActivity {
+
+    private PhoneBill bill;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,5 +24,18 @@ public class DisplayPhoneCallActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        bill = getIntent().getSerializableExtra("phoneBill", PhoneBill.class);
+    }
+
+    public void returnToMenu(View view) {
+        finish();
+    }
+
+    public void print(View view) {
+        Intent intent = new Intent(this, PrintActivity.class);
+        intent.putExtra("phoneBill", bill);
+        startActivity(intent);
+        finish();
     }
 }

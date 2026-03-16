@@ -8,4 +8,12 @@
     <string name="help">Help</string>
     <string name="return_to_menu">Return to menu</string>
     <string name="finish">Finish</string>
+    <string name="do_you_want_to_print_the_phone_bill">Do You Want to print the phone bill?</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="enter_customer_name">Enter Customer\'s name</string>
+    <string name="enter_caller_number">Enter caller\'s number</string>
+    <string name="enter_callee_number">Enter callee\'s number</string>
+    <string name="enter_start_time_of_the_call">Enter start time of the call</string>
+    <string name="enter_end_time_of_the_call">Enter end time of the call</string>
 </resources>

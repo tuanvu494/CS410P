@@ -12,6 +12,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PhoneBill">
         <activity
+            android:name=".PrintActivity"
+            android:exported="false" />
+        <activity
             android:name=".TextFileActivity"
             android:exported="false" />
         <activity

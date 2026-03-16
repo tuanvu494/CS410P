@@ -2,6 +2,7 @@ package edu.pdx.cs.joy.tuanvu;
 
 import edu.pdx.cs.joy.AbstractPhoneBill;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -13,7 +14,7 @@ import java.util.List;
  * @author Tuan Vu
  */
 
-public class PhoneBill extends AbstractPhoneBill<PhoneCall> {
+public class PhoneBill extends AbstractPhoneBill<PhoneCall> implements Serializable {
     private final String customer; //The customer's name
     private final List<PhoneCall> calllist = new ArrayList<>(); //The list of phone call the customer has made
     /**

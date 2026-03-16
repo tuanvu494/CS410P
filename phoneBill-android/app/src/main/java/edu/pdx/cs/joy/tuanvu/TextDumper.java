@@ -48,8 +48,7 @@ public class TextDumper implements PhoneBillDumper<PhoneBill> {
                         break;
                     }
                 } catch (DateTimeParseException e) {
-                    System.err.println("Given time string is in incorrect format. Format: M/d/uuuu h:mm a");
-                    return;
+                    throw new RuntimeException("Given time string is in incorrect format. Format: M/d/uuuu h:mm a");
                 }
                 pw.println(phoneCall.returnFormatedAll());
             }
